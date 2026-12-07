@@ -49,6 +49,28 @@ _info() { printf '\033[0;36m[INFO]\033[0m %s\n' "$*"; }
 _ok()   { printf '\033[0;32m[ OK ]\033[0m %s\n' "$*"; }
 _err()  { printf '\033[0;31m[ERR ]\033[0m %s\n' "$*" >&2; }
 
+_print_install_banner() {
+    local W="" D="" G="" C="" Y="" CB="" R=""
+    if [[ -t 1 ]]; then
+        W='\033[1m' D='\033[2m' G='\033[0;32m' C='\033[0;36m' Y='\033[1;33m' CB='\033[1;36m' R='\033[0m'
+    fi
+    local title sub1 sub2 sub3
+    title="$(_t "easy-remna · Установщик в 1 клик" "easy-remna · 1-Click Installer")"
+    sub1="$(_t "Remnawave v3+ (XHTTP + Hysteria2, без Reality)" "Remnawave v3+ (XHTTP + Hysteria2, no Reality)")"
+    sub2="$(_t "16 HTTP/3 заглушек · fail2ban · Обход БС / CDN" "16 HTTP/3 Decoys · fail2ban · Whitelist / CDN")"
+    sub3="$(_t "Remmy — страж порта 443" "Remmy — Port 443 Guardian")  |  ${REPO}@${REF}"
+    printf '\n'
+    printf '    %b/\\___/\\%b  %b))%b    %b%s%b\n' "$W" "$R" "$G" "$R" "$CB" "$title" "$R"
+    printf '   %b/%b  %b|||%b  %b\\%b %b)%b     %b──────────────────────────────────────────────%b\n' "$W" "$R" "$D" "$R" "$W" "$R" "$G" "$R" "$D" "$R"
+    printf '  %b=(%b %bo%b %b.%b %bo%b %b)=%b      %b%s%b\n' "$W" "$R" "$CB" "$R" "$D" "$R" "$CB" "$R" "$W" "$R" "$W" "$sub1" "$R"
+    printf '   %b\\   w   /%b  %b_%b    %b%s%b\n' "$W" "$R" "$W" "$R" "$D" "$sub2" "$R"
+    printf '   %b~=%b%b(443)%b%b=~%b %b( )%b   %b%s%b\n' "$C" "$R" "$Y" "$R" "$C" "$R" "$W" "$R" "$C" "$sub3" "$R"
+    printf '   %b/ |   | \\ / /%b\n' "$W" "$R"
+    printf '  %b(__)___(__)_/%b\n\n' "$W" "$R"
+}
+
+_print_install_banner
+
 if [[ "${EASY_REMNA_SKIP_ROOT_CHECK:-0}" != "1" && "${EUID:-$(id -u)}" -ne 0 ]]; then
     _err "$(_t "Требуются права root. Запустите так:" "Root privileges required. Run as:")"
     printf '  curl -fsSL https://raw.githubusercontent.com/%s/%s/install.sh | sudo bash\n' "$REPO" "$REF" >&2

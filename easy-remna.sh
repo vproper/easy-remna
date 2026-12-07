@@ -59,19 +59,65 @@ NON_INTERACTIVE="false"
 CUSTOM_CONFIG_FILE=""
 
 print_banner() {
-    printf '%b' "${C_BOLD}${C_CYAN}"
-    cat <<'EOF'
+    local cols="${COLUMNS:-0}"
+    if [[ ! "$cols" =~ ^[0-9]+$ || "$cols" -eq 0 ]]; then
+        cols="$(tput cols 2>/dev/null || true)"
+    fi
+    [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
+
+    local b_sub1 b_sub2
+    if is_en; then
+        b_sub1="Remmy · Port 443 Guardian · XHTTP + Hysteria2 (no Reality)"
+        b_sub2="Remnawave Auto-Installer v${EASY_REMNA_VERSION} · HTTP/3 Decoy · UFW + fail2ban"
+    else
+        b_sub1="Remmy · Страж порта 443 · XHTTP + Hysteria2 (без Reality)"
+        b_sub2="Автоустановщик Remnawave v${EASY_REMNA_VERSION} · HTTP/3 Decoy · UFW + fail2ban"
+    fi
+
+    local W="${C_BOLD}" D="${C_DIM}" G="${C_GREEN}" C="${C_CYAN}" Y="${C_YELLOW}" R="${C_RESET}"
+    local CB="${C_BOLD}${C_CYAN}"
+
+    printf '\n'
+    if (( cols >= 92 )); then
+        printf '    %b/\\___/\\%b  %b))%b     %b_____     _     ____  __   __    ____   _____  __  __  _   _     _%b\n' \
+            "$W" "$R" "$G" "$R" "$CB" "$R"
+        printf '   %b/%b  %b|||%b  %b\\%b %b)%b     %b| ____|   / \\   / ___| \\ \\ / /   |  _ \\ | ____||  \\/  || \\ | |   / \\%b\n' \
+            "$W" "$R" "$D" "$R" "$W" "$R" "$G" "$R" "$CB" "$R"
+        printf '  %b=(%b %bo%b %b.%b %bo%b %b)=%b      %b|  _|    / _ \\  \\___ \\  \\ V /    | |_) ||  _|  | |\\/| ||  \\| |  / _ \\%b\n' \
+            "$W" "$R" "$CB" "$R" "$D" "$R" "$CB" "$R" "$W" "$R" "$CB" "$R"
+        printf '   %b\\   w   /%b  %b_%b    %b| |___  / ___ \\  ___) |  | |     |  _ < | |___ | |  | || |\\  | / ___ \\%b\n' \
+            "$W" "$R" "$W" "$R" "$CB" "$R"
+        printf '   %b~=%b%b(443)%b%b=~%b %b( )%b   %b|_____|/_/   \\_\\|____/   |_|     |_| \\_\\|_____||_|  |_||_| \\_|/_/   \\_\\%b\n' \
+            "$C" "$R" "$Y" "$R" "$C" "$R" "$W" "$R" "$CB" "$R"
+        printf '   %b/ |   | \\ / /%b    %b%s%b\n' \
+            "$W" "$R" "$C" "$b_sub1" "$R"
+        printf '  %b(__)___(__)_/%b     %b%s%b\n\n' \
+            "$W" "$R" "$D" "$b_sub2" "$R"
+    else
+        printf '%b' "$CB"
+        cat <<'EOF'
   _____     _     ____  __   __    ____   _____  __  __  _   _     _
  | ____|   / \   / ___| \ \ / /   |  _ \ | ____||  \/  || \ | |   / \
  |  _|    / _ \  \___ \  \ V /    | |_) ||  _|  | |\/| ||  \| |  / _ \
  | |___  / ___ \  ___) |  | |     |  _ < | |___ | |  | || |\  | / ___ \
  |_____|/_/   \_\|____/   |_|     |_| \_\|_____||_|  |_||_| \_|/_/   \_\
 EOF
-    printf '%b  /\\_/\\  %bRemnawave Auto-Installer v%s · XHTTP + Hysteria2 (no Reality)%b\n' \
-        "${C_CYAN}" "${C_DIM}" "$EASY_REMNA_VERSION" "$C_RESET"
-    printf '%b ( ^.^ ) %bHTTP/3 Decoy · Remmy guards port 443%b\n' \
-        "${C_CYAN}" "${C_DIM}" "$C_RESET"
-    printf '%b  >443<%b\n\n' "${C_CYAN}" "$C_RESET"
+        printf '%b' "$R"
+        printf '    %b/\\___/\\%b  %b))%b\n' "$W" "$R" "$G" "$R"
+        if is_en; then
+            printf '   %b/%b  %b|||%b  %b\\%b %b)%b     %bRemmy · Port 443 Guardian%b\n' "$W" "$R" "$D" "$R" "$W" "$R" "$G" "$R" "$C" "$R"
+            printf '  %b=(%b %bo%b %b.%b %bo%b %b)=%b      %bRemnawave Auto-Installer v%s%b\n' "$W" "$R" "$CB" "$R" "$D" "$R" "$CB" "$R" "$W" "$R" "$W" "$EASY_REMNA_VERSION" "$R"
+            printf '   %b\\   w   /%b  %b_%b    %bXHTTP + Hysteria2 (no Reality)%b\n' "$W" "$R" "$W" "$R" "$D" "$R"
+            printf '   %b~=%b%b(443)%b%b=~%b %b( )%b   %bHTTP/3 Decoy · UFW + fail2ban%b\n' "$C" "$R" "$Y" "$R" "$C" "$R" "$W" "$R" "$D" "$R"
+        else
+            printf '   %b/%b  %b|||%b  %b\\%b %b)%b     %bRemmy · Страж порта 443%b\n' "$W" "$R" "$D" "$R" "$W" "$R" "$G" "$R" "$C" "$R"
+            printf '  %b=(%b %bo%b %b.%b %bo%b %b)=%b      %bАвтоустановщик Remnawave v%s%b\n' "$W" "$R" "$CB" "$R" "$D" "$R" "$CB" "$R" "$W" "$R" "$W" "$EASY_REMNA_VERSION" "$R"
+            printf '   %b\\   w   /%b  %b_%b    %bXHTTP + Hysteria2 (без Reality)%b\n' "$W" "$R" "$W" "$R" "$D" "$R"
+            printf '   %b~=%b%b(443)%b%b=~%b %b( )%b   %bHTTP/3 Decoy · UFW + fail2ban%b\n' "$C" "$R" "$Y" "$R" "$C" "$R" "$W" "$R" "$D" "$R"
+        fi
+        printf '   %b/ |   | \\ / /%b\n' "$W" "$R"
+        printf '  %b(__)___(__)_/%b\n\n' "$W" "$R"
+    fi
 }
 
 usage() {
