@@ -15,6 +15,14 @@ readonly DECOY_THEMES=(
     "botanica-lab"
     "kinetix-fit"
     "harbor-books"
+    "terra-ceramic"
+    "stratos-weather"
+    "lumen-photo"
+    "verve-bakery"
+    "baltic-bike"
+    "solis-vinyl"
+    "fjord-hotel"
+    "forma-wood"
 )
 
 decoy_list_themes() {

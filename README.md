@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/banner.svg" alt="easy-remna — Remnawave v3+ Auto-Installer" width="100%">
+</p>
+
 # easy-remna
 
 Автоматический установщик и CLI-менеджер **Remnawave** (последняя официальная версия v3+, обратная совместимость с v2.7+) для **Ubuntu 22.04+/24.04+** и **Debian 12+**.
@@ -54,7 +58,7 @@ sudo ./easy-remna.sh
    - Поддержка выделенных **нейтральных случайных поддоменов** (например `edge-a7k2m9p4.example.com`, `cdn-4c8d1e2b.example.com` — без слов `panel`/`sub` в Certificate Transparency логах!) и режима одного домена.
    - Автоматически рандомизируются: логин (14 симв.) и пароль (28 симв.) админа, пользователь/БД/пароль PostgreSQL, логин/пароль метрик, все криптоключи, имя cookie и query-параметр `cookie-gate`, пути редиректа панели/подписок/выхода, префикс подписок, путь XHTTP, порт `remnanode` (`18000–58999`), имя API-токена и тема сайта-заглушки (`random`).
    - Включён `gzip` (требуется для `remnawave/subscription-page` в v3).
-   - **8 многостраничных сайтов-заглушек** (6 страниц + `privacy.html` + `404/429/503.html`, `sitemap.xml`, `robots.txt`, 0 внешних CDN, языки `en` и `ru`).
+   - **16 многостраничных сайтов-заглушек** (6 страниц + `privacy.html` + `404/429/503.html`, `sitemap.xml`, `robots.txt`, 0 внешних CDN, языки `en` и `ru`).
    - Отклонение TLS по голому IP (`ssl_reject_handshake on`).
    - Ротация cookie-gate и редиректов одной командой без обрыва подписок: `sudo easy-remna rotate-secrets`.
 3. **fail2ban: схема банов `404 → 429 → 503`**
@@ -87,20 +91,17 @@ sudo ./easy-remna.sh
 
 ## Архитектура разделения порта 443
 
-```text
-                ┌─── TCP 443 ──► Nginx (TLS 1.2/1.3, HTTP/2, gzip, Alt-Svc: h3=":443")
-                │                 ├─ /                  ─► Сайт-заглушка (без auth)
-                │                 ├─ /<xhttp-path>      ─► grpc_pass unix:/dev/shm/remnawave/xhttp.sock ─► Remnanode (Xray)
-                │                 ├─ /<cdn-xhttp-path>  ─► [опц.] proxy_pass (HTTP/1.1 packet-up для CDN/БС)
-Интернет ───────┤                 ├─ <rand1>.domain     ─► Cookie-gate ─► 127.0.0.1:3000 (Remnawave Panel)
-(80, 443 only)  │                 └─ <rand2>.domain     ─► 127.0.0.1:3010 (Subscription Page)
-                │
-                └─── UDP 443 ──► Remnanode Hysteria2 (QUIC / TLS 1.3 / ALPN h3)
-                                  ├─ авторизованный клиент ─► Прокси-туннель (MAX+RU block)
-                                  └─ браузер / сканер HTTP/3 ─► masquerade proxy ─► 127.0.0.1:8088 (Nginx: тот же сайт-заглушка!)
-```
+<p align="center">
+  <img src="docs/images/architecture.svg" alt="Архитектура порта 443 TCP/UDP и каскада" width="100%">
+</p>
 
 > Если Hysteria2 отключён (или выбрана роль `panel`), Nginx автоматически поднимает нативный `listen 443 quic reuseport; http3 on;`.
+
+## Маршрутизация MAX и РФ
+
+<p align="center">
+  <img src="docs/images/routing.svg" alt="Маршрутизация MAX и российских сервисов" width="100%">
+</p>
 
 ## Быстрый старт
 
@@ -135,27 +136,43 @@ sudo ./easy-remna.sh install --non-interactive --config ./my.env
 
 После установки глобально доступна команда `easy-remna`, а все доступы сохраняются в `/etc/easy-remna/credentials.txt` (`chmod 600`).
 
-## 8 многостраничных сайтов-заглушек
+## 16 многостраничных сайтов-заглушек
 
-| ID | Название | Тематика и интерактив |
-|---|---|---|
-| `nordic-arch` | Nordic Frame | Архитектурное бюро, светлая редакционная вёрстка, фильтр проектов |
-| `alpine-roast` | Alpine Roast | Обжарочная спешелти-кофе, калькулятор пропорций заваривания |
-| `veloce-studio` | Veloce Studio | Тёмная студия брендинга и моушн-дизайна, фильтр кейсов |
-| `helios-solar` | Helios Grid | Солнечная энергетика, калькулятор выработки кВт·ч и экономии |
-| `meridian-log` | Meridian Notes | Инженерный блог по Linux/PostgreSQL/SRE, фильтр утилит |
-| `botanica-lab` | Botanica Lab | Натуральная косметика, каталог формул и FAQ-аккордеон |
-| `kinetix-fit` | Kinetix Studio | Студия пилатеса и мобильности, интерактивное расписание по дням |
-| `harbor-books` | Harbor Press | Независимое книжное издательство, классическая serif-вёрстка |
+<p align="center">
+  <img src="docs/images/decoys-gallery.svg" alt="Галерея 16 многостраничных сайтов-заглушек" width="100%">
+</p>
+
+| # | ID | Название | Тематика и интерактив |
+|---:|---|---|---|
+| 1 | `nordic-arch` | Nordic Frame | Архитектурное бюро, светлая редакционная вёрстка, фильтр проектов |
+| 2 | `alpine-roast` | Alpine Roast | Обжарочная спешелти-кофе, калькулятор пропорций заваривания |
+| 3 | `veloce-studio` | Veloce Studio | Тёмная студия брендинга и моушн-дизайна, фильтр кейсов |
+| 4 | `helios-solar` | Helios Grid | Солнечная энергетика, калькулятор выработки кВт·ч и экономии |
+| 5 | `meridian-log` | Meridian Notes | Инженерный блог по Linux/PostgreSQL/SRE, фильтр утилит |
+| 6 | `botanica-lab` | Botanica Lab | Натуральная косметика, каталог формул и FAQ-аккордеон |
+| 7 | `kinetix-fit` | Kinetix Studio | Студия пилатеса и мобильности, интерактивное расписание по дням |
+| 8 | `harbor-books` | Harbor Press | Независимое книжное издательство, классическая serif-вёрстка |
+| 9 | `terra-ceramic` | Terra & Kiln | Студия авторской керамики и гончарные курсы, фильтр изделий |
+| 10 | `stratos-weather` | Stratos Meteo | Тёмный портал прибрежных метеостанций и телеметрии, фильтр постов |
+| 11 | `lumen-photo` | Lumen Archive | Тёмная аналоговая фотолаборатория и плёночная печать, фильтр серий |
+| 12 | `verve-bakery` | Verve Bakehouse | Ремесленная пекарня на закваске, FAQ-аккордеон по ферментации |
+| 13 | `baltic-bike` | Baltic Cycles | Веломастерская городских велосипедов, калькулятор ростовки рамы |
+| 14 | `solis-vinyl` | Solis Records | Тёмный независимый виниловый магазин и джаз-лейбл, фильтр релизов |
+| 15 | `fjord-hotel` | Fjord House | Бутик-отель и дровяная баня у фьорда, сезонное расписание |
+| 16 | `forma-wood` | Forma Joinery | Столярная мастерская мебели из массива дуба и ореха, фильтр мебели |
 
 Смена темы на лету (мгновенно обновляет и HTTPS, и HTTP/3):
 
 ```bash
-sudo easy-remna decoy switch alpine-roast en
+sudo easy-remna decoy switch baltic-bike en
 sudo easy-remna decoy switch random ru
 ```
 
 ## Схема банов fail2ban (`404 → 429 → 503`)
+
+<p align="center">
+  <img src="docs/images/fail2ban-flow.svg" alt="Схема банов fail2ban 404 -> 429 -> 503 -> Recidive" width="100%">
+</p>
 
 | Джейл | Триггер | Порог | Окно | Базовый бан (растёт ×2) |
 |---|---|---|---|---|
@@ -244,10 +261,13 @@ easy-remna/
 │   ├── backup.sh                # Бэкапы (AES-256, Telegram, rclone) и восстановление
 │   ├── cascade.sh               # Каскады Entry → [Mid] → Exit и failover-балансировка
 │   └── whitelist.sh             # Обход «белых списков» / DPI (anti-dpi, cdn, ru-bridge)
+├── docs/images/                 # SVG-баннер, схемы архитектуры/маршрутизации/fail2ban и галерея заглушек
 ├── tools/
 │   ├── remna_api.py             # REST API клиент Remnawave v3/v2 + генератор конфигов
 │   ├── remna_migrate.py         # Перенос клиентов (Remnawave, 3x-ui, Marzban)
-│   └── generate_decoys.py       # Генератор 8 многостраничных заглушек (EN + RU)
+│   ├── generate_decoys.py       # Генератор 16 многостраничных заглушек (EN + RU)
+│   ├── decoy_themes_extra.py    # Дополнительные 8 тем заглушек
+│   └── generate_readme_assets.py # Генератор SVG-иллюстраций для README
 └── tests/
     └── verify.sh                # Автоматическая локальная проверка (10 этапов)
 ```

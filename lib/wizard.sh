@@ -527,31 +527,23 @@ _wiz_step_7_cascade() {
 }
 
 _wiz_step_8_decoy() {
+    local count="${#DECOY_THEMES[@]}"
     _wiz_header "Шаг 8" "Многостраничный сайт-заглушка (HTTPS + HTTP/3)" \
-        "Отдаётся всем без авторизации (6 страниц + 404/429/503, 0 внешних CDN)."
-    echo "  0) random          — Случайный выбор из 8 вариантов [по умолчанию]"
+        "Отдаётся всем без авторизации (6 страниц + 404/429/503, 0 внешних CDN, ${count} вариантов)."
+    echo "  0) random          — Случайный выбор из ${count} вариантов [по умолчанию]"
     decoy_list_themes | tail -n +2
     local dc=""
-    _wiz_read dc "Выберите номер [0-8] или ID темы" "0"
-    case "$dc" in
-        0|random|"") DECOY_THEME="random" ;;
-        1) DECOY_THEME="nordic-arch" ;;
-        2) DECOY_THEME="alpine-roast" ;;
-        3) DECOY_THEME="veloce-studio" ;;
-        4) DECOY_THEME="helios-solar" ;;
-        5) DECOY_THEME="meridian-log" ;;
-        6) DECOY_THEME="botanica-lab" ;;
-        7) DECOY_THEME="kinetix-fit" ;;
-        8) DECOY_THEME="harbor-books" ;;
-        *)
-            if decoy_resolve_theme "$dc" >/dev/null 2>&1; then
-                DECOY_THEME="$dc"
-            else
-                log_warn "Неизвестная тема '${dc}', выбрано random."
-                DECOY_THEME="random"
-            fi
-            ;;
-    esac
+    _wiz_read dc "Выберите номер [0-${count}] или ID темы" "0"
+    if [[ -z "$dc" || "$dc" == "0" || "$dc" == "random" ]]; then
+        DECOY_THEME="random"
+    elif [[ "$dc" =~ ^[0-9]+$ ]] && (( dc >= 1 && dc <= count )); then
+        DECOY_THEME="${DECOY_THEMES[$((dc - 1))]}"
+    elif decoy_resolve_theme "$dc" >/dev/null 2>&1; then
+        DECOY_THEME="$dc"
+    else
+        log_warn "Неизвестная тема '${dc}', выбрано random."
+        DECOY_THEME="random"
+    fi
     echo "  Язык сайта: 1) en (естественнее для зарубежных VPS) [по умолчанию]  2) ru"
     local dl=""
     _wiz_read dl "Язык [1-2]" "1"

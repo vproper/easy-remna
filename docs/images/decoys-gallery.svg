@@ -1,0 +1,293 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1174 764" width="1174" height="764" role="img" aria-label="Gallery of 16 multi-page decoy websites">
+  <rect width="1174" height="764" rx="16" fill="#0d1117"/>
+  <text x="28" y="38" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Галерея 16 многостраничных сайтов-заглушек (EN / RU · 0 внешних CDN)</text>
+  <text x="28" y="58" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#94a3b8">Каждый вариант: 6 страниц + privacy + 404/429/503 + sitemap.xml + интерактивные фильтры / калькуляторы / FAQ / расписание</text>
+  <g transform="translate(28,76)">
+    <rect width="266" height="152" rx="10" fill="#f6f5f1" stroke="#dcd9cf" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#eceae2"/>
+    <circle cx="14" cy="12" r="3" fill="#5d605a" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#5d605a" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#5d605a" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#5d605a">nordic-arch</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#2f4f46"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#181917">Nordic Frame</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#5d605a">Copenhagen, Denmark</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#181917" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#5d605a" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#2f4f46"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#eceae2" stroke="#dcd9cf"/>
+    <circle cx="182" cy="97" r="13" fill="#2f4f46" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#2f4f46" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#5d605a">#01 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#2f4f46" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#2f4f46">Filter</text>
+  </g>
+  <g transform="translate(312,76)">
+    <rect width="266" height="152" rx="10" fill="#faf6f0" stroke="#e3d5c5" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#f1e8dc"/>
+    <circle cx="14" cy="12" r="3" fill="#6e5a4f" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#6e5a4f" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#6e5a4f" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#6e5a4f">alpine-roast</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#8c4a27"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#241914">Alpine Roast</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#6e5a4f">Zurich, Switzerland</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#241914" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#6e5a4f" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#8c4a27"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#f1e8dc" stroke="#e3d5c5"/>
+    <circle cx="182" cy="97" r="13" fill="#8c4a27" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#8c4a27" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#6e5a4f">#02 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#8c4a27" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#8c4a27">Calc</text>
+  </g>
+  <g transform="translate(596,76)">
+    <rect width="266" height="152" rx="10" fill="#0f1115" stroke="#2a303d" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#1f242e"/>
+    <circle cx="14" cy="12" r="3" fill="#9aa3b2" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#9aa3b2" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#9aa3b2" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#9aa3b2">veloce-studio</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#6366f1"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#f1f3f7">Veloce Studio</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#9aa3b2">Amsterdam, Netherlands</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#f1f3f7" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#9aa3b2" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#6366f1"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#1f242e" stroke="#2a303d"/>
+    <circle cx="182" cy="97" r="13" fill="#6366f1" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#6366f1" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#9aa3b2">#03 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#6366f1" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#6366f1">Filter</text>
+  </g>
+  <g transform="translate(880,76)">
+    <rect width="266" height="152" rx="10" fill="#f2f7f4" stroke="#cde0d4" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#e3eee7"/>
+    <circle cx="14" cy="12" r="3" fill="#4b6156" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#4b6156" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#4b6156" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#4b6156">helios-solar</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#15803d"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#13211a">Helios Grid</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#4b6156">Munich, Germany</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#13211a" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#4b6156" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#15803d"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#e3eee7" stroke="#cde0d4"/>
+    <circle cx="182" cy="97" r="13" fill="#15803d" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#15803d" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#4b6156">#04 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#15803d" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#15803d">Calc</text>
+  </g>
+  <g transform="translate(28,246)">
+    <rect width="266" height="152" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#eef2f6"/>
+    <circle cx="14" cy="12" r="3" fill="#475569" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#475569" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#475569" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#475569">meridian-log</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#0284c7"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Meridian Notes</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#475569">Helsinki, Finland</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#0f172a" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#475569" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#0284c7"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#eef2f6" stroke="#cbd5e1"/>
+    <circle cx="182" cy="97" r="13" fill="#0284c7" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#0284c7" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#475569">#05 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#0284c7" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#0284c7">Filter</text>
+  </g>
+  <g transform="translate(312,246)">
+    <rect width="266" height="152" rx="10" fill="#f7f4ee" stroke="#d9d3c4" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#ebe6da"/>
+    <circle cx="14" cy="12" r="3" fill="#5f6558" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#5f6558" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#5f6558" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#5f6558">botanica-lab</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#5b6e4a"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#22261e">Botanica Lab</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#5f6558">Lyon, France</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#22261e" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#5f6558" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#5b6e4a"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#ebe6da" stroke="#d9d3c4"/>
+    <circle cx="182" cy="97" r="13" fill="#5b6e4a" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#5b6e4a" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#5f6558">#06 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#5b6e4a" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#5b6e4a">FAQ</text>
+  </g>
+  <g transform="translate(596,246)">
+    <rect width="266" height="152" rx="10" fill="#f5f4f8" stroke="#dad6e5" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#e9e6f0"/>
+    <circle cx="14" cy="12" r="3" fill="#5d5870" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#5d5870" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#5d5870" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#5d5870">kinetix-fit</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#0d9488"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#1a1824">Kinetix Studio</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#5d5870">Vienna, Austria</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#1a1824" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#5d5870" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#0d9488"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#e9e6f0" stroke="#dad6e5"/>
+    <circle cx="182" cy="97" r="13" fill="#0d9488" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#0d9488" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#5d5870">#07 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#0d9488" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#0d9488">Schedule</text>
+  </g>
+  <g transform="translate(880,246)">
+    <rect width="266" height="152" rx="10" fill="#fbf9f4" stroke="#dfd8ca" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#f0ebe0"/>
+    <circle cx="14" cy="12" r="3" fill="#615b51" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#615b51" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#615b51" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#615b51">harbor-books</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#9f1239"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#1f1d1a">Harbor Press</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#615b51">Edinburgh, Scotland</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#1f1d1a" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#615b51" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#9f1239"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#f0ebe0" stroke="#dfd8ca"/>
+    <circle cx="182" cy="97" r="13" fill="#9f1239" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#9f1239" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#615b51">#08 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#9f1239" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#9f1239">Filter</text>
+  </g>
+  <g transform="translate(28,416)">
+    <rect width="266" height="152" rx="10" fill="#faf4ee" stroke="#e2d2c3" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#efe4d8"/>
+    <circle cx="14" cy="12" r="3" fill="#6e5c52" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#6e5c52" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#6e5c52" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#6e5c52">terra-ceramic</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#b4532a"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#271d18">Terra &amp; Kiln</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#6e5c52">Lisbon, Portugal</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#271d18" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#6e5c52" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#b4532a"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#efe4d8" stroke="#e2d2c3"/>
+    <circle cx="182" cy="97" r="13" fill="#b4532a" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#b4532a" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#6e5c52">#09 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#b4532a" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#b4532a">Filter</text>
+  </g>
+  <g transform="translate(312,416)">
+    <rect width="266" height="152" rx="10" fill="#0c1420" stroke="#243652" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#1a283d"/>
+    <circle cx="14" cy="12" r="3" fill="#8fa4be" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#8fa4be" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#8fa4be" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#8fa4be">stratos-weather</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#38bdf8"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#e8f0fa">Stratos Meteo</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#8fa4be">Bergen, Norway</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#e8f0fa" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#8fa4be" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#38bdf8"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#1a283d" stroke="#243652"/>
+    <circle cx="182" cy="97" r="13" fill="#38bdf8" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#38bdf8" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#8fa4be">#10 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#38bdf8" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#38bdf8">Filter</text>
+  </g>
+  <g transform="translate(596,416)">
+    <rect width="266" height="152" rx="10" fill="#111111" stroke="#2e2c28" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#242424"/>
+    <circle cx="14" cy="12" r="3" fill="#a19b91" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#a19b91" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#a19b91" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#a19b91">lumen-photo</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#d4a359"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#f4f1ea">Lumen Archive</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#a19b91">Prague, Czechia</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#f4f1ea" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#a19b91" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#d4a359"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#242424" stroke="#2e2c28"/>
+    <circle cx="182" cy="97" r="13" fill="#d4a359" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#d4a359" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#a19b91">#11 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#d4a359" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#d4a359">Filter</text>
+  </g>
+  <g transform="translate(880,416)">
+    <rect width="266" height="152" rx="10" fill="#fcf8f2" stroke="#e5d7c1" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#f3eadb"/>
+    <circle cx="14" cy="12" r="3" fill="#6e5d4c" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#6e5d4c" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#6e5d4c" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#6e5d4c">verve-bakery</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#a16207"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#292017">Verve Bakehouse</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#6e5d4c">Antwerp, Belgium</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#292017" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#6e5d4c" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#a16207"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#f3eadb" stroke="#e5d7c1"/>
+    <circle cx="182" cy="97" r="13" fill="#a16207" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#a16207" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#6e5d4c">#12 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#a16207" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#a16207">FAQ</text>
+  </g>
+  <g transform="translate(28,586)">
+    <rect width="266" height="152" rx="10" fill="#f3f6f4" stroke="#cbd9d2" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#e3ebe7"/>
+    <circle cx="14" cy="12" r="3" fill="#4f6159" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#4f6159" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#4f6159" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#4f6159">baltic-bike</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#0f766e"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#16201c">Baltic Cycles</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#4f6159">Tallinn, Estonia</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#16201c" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#4f6159" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#0f766e"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#e3ebe7" stroke="#cbd9d2"/>
+    <circle cx="182" cy="97" r="13" fill="#0f766e" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#0f766e" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#4f6159">#13 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#0f766e" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#0f766e">Calc</text>
+  </g>
+  <g transform="translate(312,586)">
+    <rect width="266" height="152" rx="10" fill="#141010" stroke="#382c29" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#2b2220"/>
+    <circle cx="14" cy="12" r="3" fill="#b0a299" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#b0a299" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#b0a299" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#b0a299">solis-vinyl</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#ea580c"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#f6efe9">Solis Records</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#b0a299">Barcelona, Spain</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#f6efe9" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#b0a299" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#ea580c"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#2b2220" stroke="#382c29"/>
+    <circle cx="182" cy="97" r="13" fill="#ea580c" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#ea580c" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#b0a299">#14 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#ea580c" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#ea580c">Filter</text>
+  </g>
+  <g transform="translate(596,586)">
+    <rect width="266" height="152" rx="10" fill="#f3f6f9" stroke="#cdd8e3" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#e4ebf2"/>
+    <circle cx="14" cy="12" r="3" fill="#546476" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#546476" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#546476" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#546476">fjord-hotel</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#335c81"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#18222d">Fjord House</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#546476">Ålesund, Norway</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#18222d" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#546476" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#335c81"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#e4ebf2" stroke="#cdd8e3"/>
+    <circle cx="182" cy="97" r="13" fill="#335c81" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#335c81" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#546476">#15 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#335c81" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#335c81">Schedule</text>
+  </g>
+  <g transform="translate(880,586)">
+    <rect width="266" height="152" rx="10" fill="#f5f3ef" stroke="#d8d1c5" stroke-width="1.5"/>
+    <path d="M0,10 Q0,0 10,0 L256,0 Q266,0 266,10 L266,24 L0,24 Z" fill="#e9e4db"/>
+    <circle cx="14" cy="12" r="3" fill="#615a50" opacity="0.55"/><circle cx="25" cy="12" r="3" fill="#615a50" opacity="0.55"/><circle cx="36" cy="12" r="3" fill="#615a50" opacity="0.55"/>
+    <text x="256" y="15.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9.5" fill="#615a50">forma-wood</text>
+    <rect x="14" y="34" width="16" height="16" rx="3" fill="#7c5334"/>
+    <text x="37" y="46" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#1f1c18">Forma Joinery</text>
+    <text x="14" y="65" font-family="system-ui,sans-serif" font-size="10.5" fill="#615a50">Ljubljana, Slovenia</text>
+    <rect x="14" y="76" width="128" height="8" rx="3" fill="#1f1c18" opacity="0.75"/>
+    <rect x="14" y="90" width="104" height="6" rx="3" fill="#615a50" opacity="0.45"/>
+    <rect x="14" y="106" width="54" height="16" rx="4" fill="#7c5334"/>
+    <rect x="156" y="72" width="96" height="50" rx="6" fill="#e9e4db" stroke="#d8d1c5"/>
+    <circle cx="182" cy="97" r="13" fill="#7c5334" opacity="0.8"/>
+    <rect x="202" y="84" width="38" height="26" rx="3" fill="#7c5334" opacity="0.28"/>
+    <text x="14" y="140" font-family="ui-monospace,monospace" font-size="9.5" fill="#615a50">#16 · 6 pages + 404/429/503</text>
+    <rect x="210" y="128" width="44" height="16" rx="8" fill="#7c5334" opacity="0.18"/>
+    <text x="232" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="#7c5334">Filter</text>
+  </g>
+</svg>

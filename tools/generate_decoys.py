@@ -796,6 +796,15 @@ THEMES: Dict[str, Dict[str, Any]] = {
     },
 }
 
+try:
+    from decoy_themes_extra import EXTRA_THEMES as _EXTRA_THEMES
+    THEMES.update(_EXTRA_THEMES)
+except ImportError:
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from decoy_themes_extra import EXTRA_THEMES as _EXTRA_THEMES
+    THEMES.update(_EXTRA_THEMES)
+
 
 def _hero_svg(style: str, p: Dict[str, str]) -> str:
     acc = p["accent"]
@@ -903,6 +912,56 @@ def _hero_svg(style: str, p: Dict[str, str]) -> str:
   <circle cx="290" cy="120" r="28" fill="{acc}" opacity="0.8"/>
   <circle cx="385" cy="160" r="18" fill="{ink}" opacity="0.15"/>
   <text x="40" y="340" font-size="11" fill="{p['muted']}" font-family="monospace">BREATH · ALIGNMENT · CONTROL</text>
+</svg>"""
+    if style == "ceramic":
+        return f"""<svg viewBox="0 0 560 380" class="hero-art" role="img" aria-label="Stoneware vessels silhouette">
+  <rect width="560" height="380" rx="12" fill="{surf}"/>
+  <ellipse cx="280" cy="316" rx="190" ry="14" fill="{ink}" opacity="0.1"/>
+  <path d="M150,310 C130,235 148,165 186,142 L186,112 L242,112 L242,142 C280,165 298,235 278,310 Z" fill="{acc}" opacity="0.88"/>
+  <path d="M300,310 C290,250 302,195 335,180 L405,180 C438,195 450,250 440,310 Z" fill="{p['surface']}" stroke="{ink}" stroke-width="2.2"/>
+  <line x1="304" y1="230" x2="436" y2="230" stroke="{acc}" stroke-width="3" opacity="0.55"/>
+  <line x1="302" y1="254" x2="438" y2="254" stroke="{acc}" stroke-width="2" opacity="0.35"/>
+  <text x="150" y="352" font-size="11" fill="{p['muted']}" font-family="monospace">STONEWARE · 1240°C · SMALL BATCH</text>
+</svg>"""
+    if style == "radar":
+        return f"""<svg viewBox="0 0 560 380" class="hero-art" role="img" aria-label="Coastal meteorological telemetry radar">
+  <rect width="560" height="380" rx="10" fill="{surf}"/>
+  <g stroke="{acc}" stroke-opacity="0.25" fill="none">
+    <circle cx="220" cy="190" r="45"/><circle cx="220" cy="190" r="90"/><circle cx="220" cy="190" r="135"/>
+    <line x1="85" y1="190" x2="355" y2="190"/><line x1="220" y1="55" x2="220" y2="325"/>
+  </g>
+  <path d="M220,190 L315,105 A135,135 0 0,1 355,190 Z" fill="{acc}" opacity="0.22"/>
+  <circle cx="282" cy="146" r="5" fill="{acc}"/><circle cx="176" cy="238" r="4" fill="#34d399"/>
+  <rect x="382" y="70" width="144" height="240" rx="8" fill="{p['surface']}" stroke="{brd}"/>
+  <text x="398" y="106" font-size="11" fill="{p['muted']}" font-family="monospace">WIND  14.2 m/s</text>
+  <text x="398" y="136" font-size="11" fill="{acc}" font-family="monospace">GUST  19.8 m/s</text>
+  <text x="398" y="166" font-size="11" fill="{ink}" font-family="monospace">PRES  1008.4 hPa</text>
+  <text x="398" y="196" font-size="11" fill="#34d399" font-family="monospace">WAVE  2.1 m</text>
+  <polyline points="396,282 418,266 442,272 466,246 490,254 512,232" fill="none" stroke="{acc}" stroke-width="2.2"/>
+</svg>"""
+    if style == "camera":
+        return f"""<svg viewBox="0 0 560 380" class="hero-art" role="img" aria-label="Medium format analog camera">
+  <rect width="560" height="380" rx="8" fill="{surf}"/>
+  <rect x="120" y="96" width="320" height="196" rx="14" fill="{p['surface']}" stroke="{brd}" stroke-width="2"/>
+  <rect x="180" y="70" width="90" height="26" rx="5" fill="{p['surface']}" stroke="{brd}" stroke-width="2"/>
+  <circle cx="280" cy="194" r="68" fill="{surf}" stroke="{acc}" stroke-width="3"/>
+  <circle cx="280" cy="194" r="44" fill="{p['bg']}" stroke="{ink}" stroke-opacity="0.3" stroke-width="2"/>
+  <circle cx="264" cy="178" r="10" fill="{acc}" opacity="0.55"/>
+  <circle cx="395" cy="128" r="10" fill="{acc}" opacity="0.85"/>
+  <text x="148" y="338" font-size="11" fill="{p['muted']}" font-family="monospace">80MM F/2.8 · SILVER GELATIN · 120 FILM</text>
+</svg>"""
+    if style == "vinyl":
+        return f"""<svg viewBox="0 0 560 380" class="hero-art" role="img" aria-label="Vinyl record and sleeve">
+  <rect width="560" height="380" rx="10" fill="{surf}"/>
+  <circle cx="340" cy="190" r="126" fill="#0b0909" stroke="{brd}" stroke-width="2"/>
+  <circle cx="340" cy="190" r="96" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <circle cx="340" cy="190" r="68" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <circle cx="340" cy="190" r="42" fill="{acc}"/>
+  <circle cx="340" cy="190" r="6" fill="#0b0909"/>
+  <rect x="86" y="64" width="212" height="252" rx="4" fill="{p['surface']}" stroke="{brd}" stroke-width="1.8"/>
+  <rect x="108" y="92" width="168" height="118" rx="3" fill="{acc}" opacity="0.24"/>
+  <text x="108" y="246" font-size="14" font-weight="700" fill="{ink}" font-family="serif">SOL-024</text>
+  <text x="108" y="268" font-size="10.5" fill="{p['muted']}" font-family="monospace">45 RPM · 180G STEREO</text>
 </svg>"""
     # books
     return f"""<svg viewBox="0 0 560 380" class="hero-art" role="img" aria-label="Editorial sewn hardcover books">
@@ -1170,6 +1229,23 @@ APP_JS = """(function () {
     recalcSolar();
   }
 
+  var inseamEl = document.getElementById('bike-inseam');
+  var bikeTypeEl = document.getElementById('bike-type');
+  if (inseamEl && bikeTypeEl) {
+    var recalcBike = function () {
+      var inseam = Math.max(60, Math.min(105, parseFloat(inseamEl.value) || 82));
+      var factor = parseFloat(bikeTypeEl.value) || 0.66;
+      var cm = Math.round(inseam * factor);
+      var sz = cm < 51 ? 'XS / S' : cm < 55 ? 'M' : cm < 59 ? 'L' : 'XL';
+      document.getElementById('out-frame-cm').textContent = cm + ' cm';
+      document.getElementById('out-frame-sz').textContent = sz;
+      document.getElementById('out-saddle').textContent = Math.round(inseam * 0.883) + ' cm';
+    };
+    inseamEl.addEventListener('input', recalcBike);
+    bikeTypeEl.addEventListener('change', recalcBike);
+    recalcBike();
+  }
+
   var form = document.getElementById('contact-form');
   if (form) {
     form.addEventListener('submit', function (e) {
@@ -1292,6 +1368,25 @@ def _render_widget(widget: str, lang: str) -> str:
     <div><span class="meta">{t[4]}</span><strong id="out-kwp">32.8 kWp</strong></div>
     <div><span class="meta">{t[5]}</span><strong id="out-kwh">35,818 kWh/yr</strong></div>
     <div><span class="meta">{t[6]}</span><strong id="out-eur">€7,221/yr</strong></div>
+  </div>
+</div>"""
+    if widget == "bike_calc":
+        t = (
+            ("Подбор ростовки рамы", "Длина ноги по внутр. шву (см)", "Тип велосипеда", "Размер рамы", "Ростовка", "Высота седла")
+            if lang == "ru"
+            else ("Frame Size Calculator", "Inseam length (cm)", "Riding style", "Seat tube", "Frame size", "Saddle height")
+        )
+        return f"""<div class="widget-box">
+  <h3>{t[0]}</h3>
+  <div class="calc-grid">
+    <div class="field"><label for="bike-inseam">{t[1]}</label><input id="bike-inseam" type="number" min="60" max="105" value="82"></div>
+    <div class="field"><label for="bike-type">{t[2]}</label><select id="bike-type"><option value="0.66">Commuter / City</option><option value="0.67">Gravel / Road</option><option value="0.62">Cargo / Utility</option></select></div>
+    <div class="field"><label>&nbsp;</label><div style="padding:10px 0;color:var(--muted);font-size:0.88rem">BB → Saddle ≈ 0.883 × inseam</div></div>
+  </div>
+  <div class="calc-result">
+    <div><span class="meta">{t[3]}</span><strong id="out-frame-cm">54 cm</strong></div>
+    <div><span class="meta">{t[4]}</span><strong id="out-frame-sz">M</strong></div>
+    <div><span class="meta">{t[5]}</span><strong id="out-saddle">72 cm</strong></div>
   </div>
 </div>"""
     return ""

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 220" width="1160" height="220" role="img" aria-label="Progressive fail2ban 404 to 429 to 503 ban escalation">
+  <defs>
+    <marker id="arr-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L10,5 L0,9 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect width="1160" height="220" rx="16" fill="#0d1117"/>
+  <text x="36" y="40" font-family="system-ui,-apple-system,sans-serif" font-size="19" font-weight="700" fill="#f8fafc">Прогрессивная защита от перебора: 404 → 429 → 503 → Recidive (TCP + UDP)</text>
+
+  <!-- Stage 1 -->
+  <rect x="36" y="64" width="236" height="122" rx="10" fill="#172033" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="54" y="92" font-family="ui-monospace,monospace" font-size="15" font-weight="800" fill="#7dd3fc">1 · HTTP 404</text>
+  <text x="54" y="114" font-family="system-ui,sans-serif" font-size="12.5" fill="#e2e8f0">Перебор страниц / путей</text>
+  <text x="54" y="136" font-family="ui-monospace,monospace" font-size="11.5" fill="#94a3b8">15 хитов / 1 мин</text>
+  <text x="54" y="156" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#38bdf8">Бан: 15 мин (×2)</text>
+  <text x="54" y="174" font-family="ui-monospace,monospace" font-size="10.5" fill="#64748b">+ эскалация 404 → 503</text>
+
+  <!-- Stage 2 -->
+  <rect x="318" y="64" width="236" height="122" rx="10" fill="#261f12" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="336" y="92" font-family="ui-monospace,monospace" font-size="15" font-weight="800" fill="#fde68a">2 · HTTP 429</text>
+  <text x="336" y="114" font-family="system-ui,sans-serif" font-size="12.5" fill="#e2e8f0">Срабатывание limit_req</text>
+  <text x="336" y="136" font-family="ui-monospace,monospace" font-size="11.5" fill="#94a3b8">8 хитов / 1 мин</text>
+  <text x="336" y="156" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#fbbf24">Бан: 1 час (×2)</text>
+  <text x="336" y="174" font-family="ui-monospace,monospace" font-size="10.5" fill="#64748b">+ chain 404+429+503 (2ч)</text>
+
+  <!-- Stage 3 -->
+  <rect x="600" y="64" width="236" height="122" rx="10" fill="#2a1615" stroke="#f97316" stroke-width="1.5"/>
+  <text x="618" y="92" font-family="ui-monospace,monospace" font-size="15" font-weight="800" fill="#fdba74">3 · HTTP 503</text>
+  <text x="618" y="114" font-family="system-ui,sans-serif" font-size="12.5" fill="#e2e8f0">Флуд 404 / limit_conn</text>
+  <text x="618" y="136" font-family="ui-monospace,monospace" font-size="11.5" fill="#94a3b8">5 хитов / 2 мин</text>
+  <text x="618" y="156" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#fb923c">Бан: 6 часов (×2)</text>
+  <text x="618" y="174" font-family="ui-monospace,monospace" font-size="10.5" fill="#64748b">Сканеры .env/.git → 24ч</text>
+
+  <!-- Stage 4 -->
+  <rect x="882" y="64" width="242" height="122" rx="10" fill="#2d1118" stroke="#ef4444" stroke-width="1.8"/>
+  <text x="900" y="92" font-family="ui-monospace,monospace" font-size="15" font-weight="800" fill="#fca5a5">4 · RECIDIVE</text>
+  <text x="900" y="114" font-family="system-ui,sans-serif" font-size="12.5" fill="#e2e8f0">Повторные баны в логе</text>
+  <text x="900" y="136" font-family="ui-monospace,monospace" font-size="11.5" fill="#94a3b8">3 бана за 24 часа</text>
+  <text x="900" y="156" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#f87171">Бан: 7 ДНЕЙ (DROP)</text>
+  <text x="900" y="174" font-family="ui-monospace,monospace" font-size="10.5" fill="#94a3b8">Блокирует TCP + UDP 443</text>
+
+  <line x1="272" y1="125" x2="314" y2="125" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-w)"/>
+  <line x1="554" y1="125" x2="596" y2="125" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-w)"/>
+  <line x1="836" y1="125" x2="878" y2="125" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-w)"/>
+</svg>

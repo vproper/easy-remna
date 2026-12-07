@@ -22,11 +22,11 @@ if command -v shellcheck >/dev/null 2>&1; then
 fi
 
 echo "==> 2. Проверка синтаксиса Python (py_compile) и JSON"
-python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/generate_decoys.py"
+python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/generate_readme_assets.py"
 python3 -c "import json; json.load(open('${ROOT}/config/routing-lists.json'))"
 echo "  [OK] Python и routing-lists.json валидны"
 
-echo "==> 3. Проверка генерации всех 8 многостраничных заглушек (EN + RU)"
+echo "==> 3. Проверка генерации всех 16 многостраничных заглушек (EN + RU)"
 python3 - "$ROOT" "$TMP" <<'PYEOF'
 import re, sys
 from pathlib import Path
@@ -36,7 +36,7 @@ tmp = Path(sys.argv[2])
 sys.path.insert(0, str(root / "tools"))
 import generate_decoys as gd
 
-assert 5 <= len(gd.THEMES) <= 10, f"Expected 5-10 themes, got {len(gd.THEMES)}"
+assert len(gd.THEMES) == 16, f"Expected 16 themes, got {len(gd.THEMES)}"
 required = [
     "index.html", "projects.html", "services.html", "journal.html",
     "about.html", "contact.html", "privacy.html",
