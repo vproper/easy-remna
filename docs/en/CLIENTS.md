@@ -118,7 +118,7 @@ If your mobile carrier has already enforced a strict whitelist and the primary s
 After connecting, open in a browser (or check with `curl`):
 
 1. **Foreign service** (e.g., `https://ifconfig.me` or `https://ipinfo.io`) → should display your **foreign VPS IP** (e.g., `DE`).
-2. **Russian service** (e.g., `https://2ip.ru`, Gosuslugi, Russian banks) → should display your **normal Russian IP** (traffic goes `DIRECT`, bypassing the VPN).
+2. **Russian service** (e.g., `https://2ip.io`, Gosuslugi, Russian banks) → should display your **normal Russian IP** (traffic goes `DIRECT`, bypassing the VPN).
 3. **MAX messenger** (`max.ru`, `oneme.ru`) → **must NOT open** (blocked by rule #1 and DNS blackhole `0.0.0.0` on the client, as well as rule #1 on the server).
 4. **Decoy website check** (opening the VPS main domain in a browser) → displays a normal multi-page website without asking for a login or password (over both HTTPS and HTTP/3).
 
