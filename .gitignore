@@ -1,0 +1,32 @@
+# macOS / OS
+.DS_Store
+._*
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+
+# Локальные секреты и ответы мастера (НИКОГДА не коммитить!)
+*.env
+!examples/config.example.env
+credentials.txt
+*.tar.gz
+*.tar.gz.enc
+*.sql
+*.sql.gz
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+cloudflare.ini
+users*.json
+users*.csv
+
+# Логи и временные файлы
+*.log
+*.tmp
+.tmp/

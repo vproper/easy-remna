@@ -1,0 +1,236 @@
+# easy-remna
+
+Автоматический установщик и CLI-менеджер **Remnawave** (последняя официальная версия v3+, обратная совместимость с v2.7+) для **Ubuntu 22.04+/24.04+** и **Debian 12+**.
+
+> **Требования:** чистый (или уже настроенный с Remnawave) VPS с `root`-доступом, свой домен (рекомендуется не в зоне `.ru`/`.su`/`.рф`, кроме роли входного РФ-моста) и открытые на стороне хостера порты `22/TCP`, `80/TCP`, `443/TCP`, `443/UDP`. Python-утилиты используют только стандартную библиотеку (`0` pip-зависимостей).
+
+## Установка за минуту
+
+```bash
+git clone https://github.com/vproper/easy-remna.git
+cd easy-remna
+chmod +x easy-remna.sh
+sudo ./easy-remna.sh
+```
+
+На чистом сервере запустится пошаговый мастер («ответил и откинулся на спинку кресла»), на уже установленном — интерактивная донастройка с diff «было → стало».
+
+## Что делает скрипт
+
+1. **Remnawave + XHTTP + Hysteria2 (без Reality)**
+   - Скачивает официальные `docker-compose-prod.yml` и `.env.sample` (`remnawave/backend`, PostgreSQL 18, Valkey, `remnawave/subscription-page`, `remnawave/node`).
+   - Автоматически регистрирует супер-админа, выпускает API-токен, создаёт Config Profile, Node, Hosts, Internal Squad и загружает клиентские шаблоны через REST API.
+   - **Никакого Reality** — только **VLESS + XHTTP + TLS** (TCP 443 за Nginx) и нативный **Hysteria2** в Xray-core (UDP 443).
+   - **Маршрутизация РФ и MAX**:
+     - **На сервере:** блокирует **MAX** (`max.ru`, `oneme.ru`, `calls.okcdn.ru` и др.) и российские сервисы по **доменам** (`.ru`, `.su`, `.рф`, `geosite:category-ru`, `geosite:category-gov-ru`, `ru-available-only-inside`, `vk.com`, `yandex.com` и др.) и **GeoIP** (`geoip:ru`, `runetfreedom`).
+     - **На клиенте** (шаблоны `XRAY_JSON`, `SINGBOX` 1.12+ с `rule_set`/`action: reject`, `MIHOMO` YAML и deep-link `happ://routing/onadd/...`): **MAX → BLOCK** (правило №1 + DNS blackhole!), **РФ (домены + GeoIP) → DIRECT**, остальное → **PROXY**.
+2. **Nginx + HTTPS & HTTP/3 сайт-заглушка без авторизации + полная рандомизация**
+   - Поддержка выделенных **нейтральных случайных поддоменов** (например `edge-a7k2m9p4.example.com`, `cdn-4c8d1e2b.example.com` — без слов `panel`/`sub` в Certificate Transparency логах!) и режима одного домена.
+   - Автоматически рандомизируются: логин (14 симв.) и пароль (28 симв.) админа, пользователь/БД/пароль PostgreSQL, логин/пароль метрик, все криптоключи, имя cookie и query-параметр `cookie-gate`, пути редиректа панели/подписок/выхода, префикс подписок, путь XHTTP, порт `remnanode` (`18000–58999`), имя API-токена и тема сайта-заглушки (`random`).
+   - Включён `gzip` (требуется для `remnawave/subscription-page` в v3).
+   - **8 многостраничных сайтов-заглушек** (6 страниц + `privacy.html` + `404/429/503.html`, `sitemap.xml`, `robots.txt`, 0 внешних CDN, языки `en` и `ru`).
+   - Отклонение TLS по голому IP (`ssl_reject_handshake on`).
+   - Ротация cookie-gate и редиректов одной командой без обрыва подписок: `sudo easy-remna rotate-secrets`.
+3. **fail2ban: схема банов `404 → 429 → 503`**
+   - Nginx ограничивает частоту запросов (`429`), число соединений (`503`) и эскалирует повторные `404` в `503`.
+   - Джейлы `easy-remna-404`, `easy-remna-429`, `easy-remna-503`, `easy-remna-chain`, `easy-remna-probe`, `easy-remna-recidive` (7 дней) и `sshd` с кастомным action, блокирующим **и TCP, и UDP**.
+4. **Жёсткий фаервол**
+   - UFW закрывает все входящие порты, кроме **22/TCP** (или активного порта sshd), **80/TCP**, **443/TCP** и **443/UDP**.
+   - Все Docker-порты панели/БД/подписок привязаны строго к `127.0.0.1` + постоянный systemd-сервис `easy-remna-docker-fw` закрывает обход UFW через цепочку `DOCKER-USER`.
+   - BBR + FQ + увеличенные UDP-буферы для QUIC/Hysteria2.
+5. **Let's Encrypt с автопродлением**
+   - Certbot (ECDSA P-256), единый SAN-сертификат, HTTP-01 (автопереключение на webroot) или DNS-01 (Cloudflare).
+   - `certbot.timer` + deploy-hook автоматически перезагружают Nginx и перезапускают `remnanode` (чтобы Hysteria2 подхватил новый сертификат).
+6. **Автообновление панели и Xray-core**
+   - Ежедневный `easy-remna-autoupdate.timer` с pre-update дампом БД: обновляет Docker-образы, проверяет свежий релиз `XTLS/Xray-core` (с проверкой **SHA256** и **автоматическим откатом** при сбое!) и обновляет `runetfreedom/russia-v2ray-rules-dat`.
+7. **Бэкап, восстановление и перенос клиентов**
+   - Полные бэкапы (`pg_dump`, `.env`, compose, Nginx, fail2ban, `/etc/letsencrypt`, заглушка, JSON-экспорт пользователей), опциональное шифрование **AES-256-CBC (PBKDF2)**, ротация, выгрузка в Telegram / `rclone`.
+   - Восстановление на том же или новом сервере (с опцией `--domain` для смены домена).
+   - Перенос клиентов: `Remnawave ↔ Remnawave` (JSON/CSV и прямой API sync), миграция из **3x-ui** (`x-ui.db` / JSON) и **Marzban** (JSON / API).
+8. **Каскады (Bridge / Relay / Multi-Hop)**
+   - `Client → Entry → [Mid] → Exit → Internet` через **VLESS+XHTTP+TLS (443/tcp)** или **Hysteria2 (443/udp)** (без Reality!).
+   - Автоматический сервисный пользователь Remnawave (устойчиво к очистке `clients` при синхронизации).
+   - Поддержка нескольких Exit-серверов с авто-failover (`leastPing` / `leastLoad` / `random` / `roundRobin`).
+9. **Обход «белых списков» (БС) и жёсткого DPI/ТСПУ (опционально, без Reality)**
+   - **Честное ограничение:** если мобильный оператор режет все зарубежные IP на уровне L3/L4, ни одна настройка на *одном* зарубежном VPS не пробьёт IP-фильтр — требуется входной мост в белом РФ-облаке (каскад `entry → exit`) или разрешённый CDN/reverse-proxy фронт.
+   - `easy-remna whitelist check` — определяет страну и ASN/провайдера сервера и подсказывает применимый режим:
+     - `anti-dpi` — XHTTP `xPaddingBytes`, чанки `scMaxEachPostBytes`, клиентская ротация `xmux` (против 16–20 КБ TCP-заморозки) и TLS ClientHello `fragment`.
+     - `cdn` — добавляет **второй случайный путь XHTTP `packet-up`** (HTTP/1.1 `proxy_pass` без буферизации — работает за любым CDN/WAF), автозагрузку CIDR Cloudflare / пользовательских прокси в Nginx `set_real_ip_from` **и** `fail2ban ignoreip` (защита от самобана CDN), резервный Host `XHTTP-CDN` в панели и опциональный split `downloadSettings`.
+     - `ru-bridge` — пресет входного РФ-моста (Yandex/VK/Selectel и др.): `packet-up` + `anti-dpi` + `FRAGMENT-OUT` на TCP-плече `мост → Exit` + постоянная блокировка облачных metadata IP (`169.254.0.0/16`, `100.64.0.0/10`, `fd00:ec2::254/128`).
+     - `--salamander` (выключен по умолчанию) — опциональная UDP-обфускация Hysteria2 (`finalmask.udp`); **внимание:** при включении браузеры перестают видеть HTTP/3-заглушку на UDP 443 (TCP HTTPS сохраняется).
+
+## Архитектура разделения порта 443
+
+```text
+                ┌─── TCP 443 ──► Nginx (TLS 1.2/1.3, HTTP/2, gzip, Alt-Svc: h3=":443")
+                │                 ├─ /                  ─► Сайт-заглушка (без auth)
+                │                 ├─ /<xhttp-path>      ─► grpc_pass unix:/dev/shm/remnawave/xhttp.sock ─► Remnanode (Xray)
+                │                 ├─ /<cdn-xhttp-path>  ─► [опц.] proxy_pass (HTTP/1.1 packet-up для CDN/БС)
+Интернет ───────┤                 ├─ <rand1>.domain     ─► Cookie-gate ─► 127.0.0.1:3000 (Remnawave Panel)
+(80, 443 only)  │                 └─ <rand2>.domain     ─► 127.0.0.1:3010 (Subscription Page)
+                │
+                └─── UDP 443 ──► Remnanode Hysteria2 (QUIC / TLS 1.3 / ALPN h3)
+                                  ├─ авторизованный клиент ─► Прокси-туннель (MAX+RU block)
+                                  └─ браузер / сканер HTTP/3 ─► masquerade proxy ─► 127.0.0.1:8088 (Nginx: тот же сайт-заглушка!)
+```
+
+> Если Hysteria2 отключён (или выбрана роль `panel`), Nginx автоматически поднимает нативный `listen 443 quic reuseport; http3 on;`.
+
+## Быстрый старт
+
+### Интерактивный мастер («ответил и откинулся на спинку кресла»)
+
+```bash
+chmod +x easy-remna.sh
+sudo ./easy-remna.sh
+# или явно:
+sudo ./easy-remna.sh wizard
+```
+
+- На **чистом сервере** автоматически запускается пошаговый мастер:
+  - **Быстрый режим** (4–5 вопросов, все креды, поддомены, cookie, пути и заглушка рандомизируются сами).
+  - **Подробный режим** (9 шагов: роль, домены, SSL, панель, транспорты, обход БС, каскад `er-exit://...`, заглушка, SSH IP whitelist, бэкапы AES-256, Telegram, авто-импорт клиентов).
+- На **уже установленном сервере** при запуске `sudo ./easy-remna.sh` (или `sudo easy-remna reconfigure`) показывается текущая конфигурация и сразу предлагается **интерактивная донастройка**: отмечаете нужные разделы (`1–11`, например `5 7 9`), отвечаете только по ним, видите diff «было → стало» и список затрагиваемых сервисов, а скрипт автономно обновляет **только их** (БД, пользователи и неизменённые секреты сохраняются). Поддерживается также мягкий подхват уже стоящего Remnawave без `config.env`.
+- Все вопросы задаются **до старта**: перед запуском выводится сводка с возможностью отредактировать любой шаг (`1–9`), проверить DNS A-записи или сохранить ответы в `.env` (`s`).
+- После подтверждения установка идёт **полностью автономно** (прогресс-бар `[k/N]`, таймер, авто-`doctor`, финальная карточка доступов и уведомление в Telegram).
+- Подготовить `.env` заранее (даже локально, без `root`):
+
+```bash
+./easy-remna.sh wizard --save-only ./my.env
+```
+
+### Полностью автоматическая установка по конфигу
+
+```bash
+cp examples/config.example.env my.env
+nano my.env
+sudo ./easy-remna.sh install --non-interactive --config ./my.env
+```
+
+После установки глобально доступна команда `easy-remna`, а все доступы сохраняются в `/etc/easy-remna/credentials.txt` (`chmod 600`).
+
+## 8 многостраничных сайтов-заглушек
+
+| ID | Название | Тематика и интерактив |
+|---|---|---|
+| `nordic-arch` | Nordic Frame | Архитектурное бюро, светлая редакционная вёрстка, фильтр проектов |
+| `alpine-roast` | Alpine Roast | Обжарочная спешелти-кофе, калькулятор пропорций заваривания |
+| `veloce-studio` | Veloce Studio | Тёмная студия брендинга и моушн-дизайна, фильтр кейсов |
+| `helios-solar` | Helios Grid | Солнечная энергетика, калькулятор выработки кВт·ч и экономии |
+| `meridian-log` | Meridian Notes | Инженерный блог по Linux/PostgreSQL/SRE, фильтр утилит |
+| `botanica-lab` | Botanica Lab | Натуральная косметика, каталог формул и FAQ-аккордеон |
+| `kinetix-fit` | Kinetix Studio | Студия пилатеса и мобильности, интерактивное расписание по дням |
+| `harbor-books` | Harbor Press | Независимое книжное издательство, классическая serif-вёрстка |
+
+Смена темы на лету (мгновенно обновляет и HTTPS, и HTTP/3):
+
+```bash
+sudo easy-remna decoy switch alpine-roast en
+sudo easy-remna decoy switch random ru
+```
+
+## Схема банов fail2ban (`404 → 429 → 503`)
+
+| Джейл | Триггер | Порог | Окно | Базовый бан (растёт ×2) |
+|---|---|---|---|---|
+| `easy-remna-404` | Перебор несуществующих страниц (`404`) | 15 | 1 мин | 15 мин |
+| `easy-remna-429` | Превышение `limit_req` Nginx (`429`) | 8 | 1 мин | 1 час |
+| `easy-remna-503` | Эскалация повторных `404` / `limit_conn` (`503`) | 5 | 2 мин | 6 часов |
+| `easy-remna-chain` | Суммарная волна `404 + 429 + 503` | 20 | 2 мин | 2 часа |
+| `easy-remna-probe` | Сканеры (`.env`, `.git`, `wp-login.php`, `../`) | 3 | 5 мин | 24 часа |
+| `easy-remna-recidive` | Повторные баны в любом джейле | 3 | 24 ч | **7 дней** |
+| `sshd` | Перебор SSH | 5 | 10 мин | 1 час |
+
+## Основные команды CLI
+
+```bash
+# Мастер, донастройка, диагностика, статус и ротация стелс-секретов
+sudo easy-remna wizard
+sudo easy-remna reconfigure
+sudo easy-remna status
+sudo easy-remna doctor
+sudo easy-remna rotate-secrets
+
+# Редиректы Nginx
+sudo easy-remna nginx redirect-add /panel-go https://panel.example.com/ 302
+sudo easy-remna nginx redirect-list
+sudo easy-remna nginx redirect-del /panel-go
+
+# Обновления
+sudo easy-remna update --run-now
+sudo easy-remna update --xray-only
+sudo easy-remna update --geo-only
+
+# Бэкап и восстановление (включая перенос на новый домен)
+sudo easy-remna backup create
+sudo easy-remna backup restore /var/backups/easy-remna/easy-remna-example.com-....tar.gz
+sudo easy-remna backup restore /path/to/backup.tar.gz.enc --domain newdomain.com
+
+# Перенос клиентов
+sudo easy-remna migrate export /root/users.json
+sudo easy-remna migrate import /root/users.json --on-conflict skip --dry-run
+sudo easy-remna migrate sync --source-url https://old.example.com --source-token rw_xxx
+sudo easy-remna migrate from-3xui /root/x-ui.db
+sudo easy-remna migrate from-marzban /root/marzban-users.json
+
+# Обход «белых списков» / DPI (без Reality)
+sudo easy-remna whitelist check
+sudo easy-remna whitelist enable --mode anti-dpi
+sudo easy-remna whitelist enable --mode cdn --cdn-provider cloudflare --cdn-domain edge.example.com --download-domain dl.example.com
+sudo easy-remna whitelist enable --mode ru-bridge --fragment
+sudo easy-remna whitelist update-cf-ips
+sudo easy-remna whitelist status
+sudo easy-remna whitelist disable
+
+# Настройка каскада (Entry -> Exit)
+# 1. На Exit-сервере:
+sudo easy-remna cascade export-token xhttp
+# (или hysteria2)
+# 2. На Entry-сервере:
+sudo easy-remna cascade add --token "er-exit://..."
+# Для мульти-хопа (Entry -> Mid -> Exit) добавьте --via <tag-mid>
+# Для балансировки нескольких Exit-нод:
+sudo easy-remna cascade strategy leastPing
+sudo easy-remna cascade apply
+sudo easy-remna cascade test
+```
+
+## Структура репозитория
+
+```text
+easy-remna/
+├── easy-remna.sh                # Главный CLI и интерактивный запуск
+├── config/
+│   └── routing-lists.json       # Списки доменов MAX, РФ и URL геоданных
+├── examples/
+│   └── config.example.env       # Пример .env для --non-interactive установки
+├── lib/
+│   ├── common.sh                # Утилиты, логирование, генераторы рандомизации
+│   ├── wizard.sh                # Пошаговый мастер (wizard) и донастройка (reconfigure)
+│   ├── remnawave.sh             # Panel (v3+), Subscription Page, Remnanode, geodata
+│   ├── nginx.sh                 # HTTPS + HTTP/3, XHTTP, cookie-gate, редиректы, Real-IP
+│   ├── decoy.sh                 # Управление 8 многостраничными сайтами-заглушками
+│   ├── ssl.sh                   # Let's Encrypt (Certbot ECDSA P-256) + deploy-hook
+│   ├── fail2ban.sh              # Прогрессивные баны 404 → 429 → 503 + probe + recidive
+│   ├── firewall.sh              # UFW (22, 80, 443 TCP/UDP) + DOCKER-USER + BBR/QUIC
+│   ├── autoupdate.sh            # Автообновление панели, Xray-core (SHA256 + откат), geodata
+│   ├── backup.sh                # Бэкапы (AES-256, Telegram, rclone) и восстановление
+│   ├── cascade.sh               # Каскады Entry → [Mid] → Exit и failover-балансировка
+│   └── whitelist.sh             # Обход «белых списков» / DPI (anti-dpi, cdn, ru-bridge)
+├── tools/
+│   ├── remna_api.py             # REST API клиент Remnawave v3/v2 + генератор конфигов
+│   ├── remna_migrate.py         # Перенос клиентов (Remnawave, 3x-ui, Marzban)
+│   └── generate_decoys.py       # Генератор 8 многостраничных заглушек (EN + RU)
+└── tests/
+    └── verify.sh                # Автоматическая локальная проверка (10 этапов)
+```
+
+## Редактирование списков MAX и РФ
+
+Все домены и источники геоданных вынесены в [config/routing-lists.json](config/routing-lists.json). После правок обновите профиль и клиентские шаблоны через `tools/remna_api.py` или повторный `easy-remna cascade apply`.
+
+## Локальная проверка (тесты)
+
+```bash
+bash tests/verify.sh
+```

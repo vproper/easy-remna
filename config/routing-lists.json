@@ -1,0 +1,135 @@
+{
+  "_comment": "Центральный список правил маршрутизации easy-remna. MAX блокируется на сервере и на клиенте (высший приоритет). Российские домены и GeoIP блокируются на сервере и идут в direct на клиенте.",
+  "geodata_sources": {
+    "xray_geoip_ru_url": "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat",
+    "xray_geosite_ru_url": "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat",
+    "xray_geoip_ru_sha256_url": "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat.sha256sum",
+    "xray_geosite_ru_sha256_url": "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat.sha256sum",
+    "singbox_geoip_ru_srs": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ru.srs",
+    "singbox_geosite_ru_srs": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs",
+    "singbox_geosite_gov_ru_srs": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-gov-ru.srs",
+    "singbox_geosite_ru_inside_srs": "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/sing-box/rule-set-geosite/geosite-ru-available-only-inside.srs",
+    "mihomo_geoip_ru_mrs": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/ru.mrs",
+    "mihomo_geosite_ru_mrs": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ru.mrs",
+    "mihomo_geosite_gov_ru_mrs": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-gov-ru.mrs"
+  },
+  "max_block": {
+    "_note": "Мессенджер MAX (VK / ООО «Коммуникационная платформа»). Правило применяется ПЕРВЫМ, до правил direct для РФ.",
+    "domain_suffix": [
+      "max.ru",
+      "oneme.ru",
+      "maxapp.ru",
+      "max-app.ru",
+      "max-messenger.ru",
+      "maxmessenger.ru"
+    ],
+    "domain_full": [
+      "web.max.ru",
+      "st.max.ru",
+      "download.max.ru",
+      "cdn.max.ru",
+      "static.max.ru",
+      "auth.max.ru",
+      "botapi.max.ru",
+      "platform-api.max.ru",
+      "dev.max.ru",
+      "help.max.ru",
+      "legal.max.ru",
+      "link.max.ru",
+      "join.max.ru",
+      "api.oneme.ru",
+      "ws-api.oneme.ru",
+      "i.oneme.ru",
+      "calls.oneme.ru",
+      "media.oneme.ru",
+      "push.oneme.ru",
+      "upload.oneme.ru",
+      "calls.okcdn.ru"
+    ],
+    "domain_keyword": [
+      "oneme.ru"
+    ],
+    "ip_cidr": []
+  },
+  "ru_services": {
+    "_note": "Российские сервисы: BLOCK на сервере, DIRECT на клиенте (после правила BLOCK MAX).",
+    "tld_suffix": [
+      "ru",
+      "su",
+      "xn--p1ai",
+      "xn--p1acf",
+      "xn--80adxhks",
+      "xn--80asehdb",
+      "xn--80aswg",
+      "xn--c1avg"
+    ],
+    "tld_regexp_xray": [
+      "regexp:.*\\.ru$",
+      "regexp:.*\\.su$",
+      "regexp:.*\\.xn--p1ai$",
+      "regexp:.*\\.xn--p1acf$",
+      "regexp:.*\\.xn--80adxhks$",
+      "regexp:.*\\.xn--80asehdb$",
+      "regexp:.*\\.xn--80aswg$",
+      "regexp:.*\\.xn--c1avg$"
+    ],
+    "extra_domain_suffix": [
+      "vk.com",
+      "vk.me",
+      "vk-cdn.net",
+      "vk-portal.net",
+      "vkuser.net",
+      "vkuseraudio.net",
+      "vkuserlive.net",
+      "vkuservideo.net",
+      "userapi.com",
+      "mycdn.me",
+      "ok.me",
+      "yandex.com",
+      "yandex.net",
+      "yandex.by",
+      "yandex.kz",
+      "yandex.org",
+      "yastatic.net",
+      "yandexcloud.net",
+      "sberbank.com",
+      "kaspersky.com",
+      "kaspersky-labs.com",
+      "drweb.com",
+      "avito.st",
+      "2gis.com",
+      "gismeteo.com",
+      "wildberries.by",
+      "wildberries.kz",
+      "wildberries.am",
+      "ozon.by",
+      "ozon.kz",
+      "ozonusercontent.com",
+      "wbstatic.net",
+      "wbbasket.ru",
+      "rt.com",
+      "tass.com",
+      "sputniknews.com",
+      "lenta.com",
+      "kinopoisk.net",
+      "rutube.pl"
+    ],
+    "xray_default_geosite_tags": [
+      "geosite:category-gov-ru",
+      "geosite:category-ru",
+      "geosite:yandex",
+      "geosite:vk",
+      "geosite:mailru"
+    ],
+    "xray_ext_ru_geosite_tags": [
+      "ext:ru-geosite.dat:ru-available-only-inside",
+      "ext:ru-geosite.dat:category-gov-ru"
+    ],
+    "xray_geoip_tags": [
+      "geoip:ru"
+    ],
+    "xray_ext_ru_geoip_tags": [
+      "ext:ru-geoip.dat:ru"
+    ]
+  }
+}
