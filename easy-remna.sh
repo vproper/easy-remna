@@ -30,6 +30,8 @@ export SCRIPT_DIR
 
 # shellcheck source=lib/common.sh
 source "${SCRIPT_DIR}/lib/common.sh"
+# shellcheck source=lib/i18n.sh
+source "${SCRIPT_DIR}/lib/i18n.sh"
 # shellcheck source=lib/firewall.sh
 source "${SCRIPT_DIR}/lib/firewall.sh"
 # shellcheck source=lib/ssl.sh
@@ -70,9 +72,90 @@ EOF
 }
 
 usage() {
+    if is_en; then
+        cat <<EOF
+Usage:
+  easy-remna [--lang ru|en]                  Clean server → wizard; installed → reconfigure / menu
+  easy-remna lang [ru|en]                    Switch CLI language (Russian / English)
+  easy-remna wizard [--save-only <file.env>] Step-by-step initial setup wizard
+  easy-remna reconfigure [--save-only <f>]   Interactive reconfiguration (keeps DB & secrets)
+  easy-remna install [options]               Install via CLI or pre-built .env file
+      --non-interactive                      Unattended installation (no prompts)
+      --config <file.env>                    Load variables from .env file
+      --role <single|panel|exit|entry|mid>   Server role
+      --domain <example.com>                 Primary domain
+
+  easy-remna decoy list                      List 16 decoy themes + procedural mode
+  easy-remna decoy switch [theme] [en|ru]    Switch decoy website (procedural / random / ID)
+  easy-remna decoy reroll [en|ru]            Generate a brand-new unique procedural website
+
+  easy-remna nginx reload                    Regenerate and reload Nginx
+  easy-remna nginx redirect-add </p> <url> [301|302]
+  easy-remna nginx redirect-del </p>
+  easy-remna nginx redirect-list
+
+  easy-remna ssl status                      Let's Encrypt certificates status
+  easy-remna ssl issue                       Issue/expand ECDSA P-256 SAN certificate
+  easy-remna ssl renew [--dry-run]           Test/renew certificates
+
+  easy-remna fail2ban status                 Status of 404/429/503/probe/recidive/sshd jails
+  easy-remna fail2ban unban <ip>             Unban an IP address
+  easy-remna fail2ban whitelist <ip>         Add IP/CIDR to ignoreip
+  easy-remna fail2ban apply                  Reapply fail2ban configuration
+
+  easy-remna firewall status                 UFW and DOCKER-USER status
+  easy-remna firewall apply                  Enforce strict policy (22/tcp, 80/tcp, 443/tcp+udp)
+  easy-remna firewall allow-panel <ip> [port] Allow NODE_PORT strictly from panel IP
+
+  easy-remna update [--run-now]              Update panel, node, Xray-core, geodata & CDN IPs
+  easy-remna update --xray-only              Update Xray-core binary only (SHA256 + rollback)
+  easy-remna update --geo-only               Update RU geodata files only
+  easy-remna update --enable|--disable       Enable/disable auto-update systemd timer
+
+  easy-remna backup create [dir]             Create full backup (DB + configs + SSL)
+  easy-remna backup list                     List local backups
+  easy-remna backup restore <archive> [--domain <new.com>] [--no-certs] [--password <pw>] [--yes]
+
+  easy-remna migrate export <out.json|csv>   Export users from local Remnawave panel
+  easy-remna migrate import <in.json> [--on-conflict skip|update|rename] [--dry-run]
+  easy-remna migrate sync --source-url <url> --source-token <tok> [--dry-run]
+  easy-remna migrate from-3xui <x-ui.db|export.json> [--to-json <out.json>] [--dry-run]
+  easy-remna migrate from-marzban [export.json] [--marzban-url <url> --marzban-user <u> --marzban-pass <p>] [--dry-run]
+
+  easy-remna cascade export-token [xhttp|hysteria2] [name] [--cdn]
+  easy-remna cascade add [--token er-exit://...] [--protocol xhttp|hysteria2 ...] [--via <tag>]
+  easy-remna cascade remove <tag>
+  easy-remna cascade strategy <leastPing|leastLoad|random|roundRobin>
+  easy-remna cascade list
+  easy-remna cascade apply                   Apply cascade Xray config profile
+  easy-remna cascade test                    Test connectivity to Exit nodes
+
+  easy-remna whitelist check                 Assess whitelist bypass options on this VPS (ASN/country)
+  easy-remna whitelist cdn-providers         List 9 CDN presets (VK, Yandex, EdgeCenter, Selectel, Gcore, CF, Fastly, CloudFront, custom)
+  easy-remna whitelist enable [--mode anti-dpi|cdn|single-cdn|ru-bridge] [--cdn-provider <id>] [--cdn-domain <d>] [--remark <name>] [--separate-squad|--all-users] [--origin-secret] [--proxy-sub] [--with-antidpi-conn] [--download-domain <d>] [--fragment] [--salamander]
+  easy-remna whitelist cdn-add --provider <id> --domain <cdn-dom> [--remark <name>] [--sni <sni>] [--download-domain <d>] [--separate-squad|--all-users] [--origin-secret] [--proxy-sub]
+  easy-remna whitelist cdn-remove <tag|dom>  Remove CDN front and its subscription connection
+  easy-remna whitelist cdn-list              List configured CDN fronts (multi-CDN on one VPS)
+  easy-remna whitelist sub-preview           Show separate subscription connections + vless:// templates
+  easy-remna whitelist cdn-guide [id|all]    Step-by-step CDN dashboard guide (Origin, TTL=0, headers)
+  easy-remna whitelist cdn-test              Verify HTTPS & Cache-Control: no-store via each CDN
+  easy-remna whitelist update-cdn-ips [id]   Refresh trusted CIDRs for active CDNs (alias: update-cf-ips)
+  easy-remna whitelist disable               Disable whitelist bypass & clean up bypass hosts
+  easy-remna whitelist status                Show active whitelist bypass parameters
+
+  easy-remna rotate-secrets                  Rotate panel cookie-gate / secret / short redirects
+  easy-remna status                          Services and configuration summary
+  easy-remna doctor                          Self-diagnostics (ports, HTTP/3, no Reality, MAX/RU)
+  easy-remna uninstall                       Full uninstall (with confirmation)
+
+Global option: -l, --lang <ru|en>   (or env EASY_REMNA_LANG=en / UI_LANG=en)
+EOF
+        return 0
+    fi
     cat <<EOF
 Использование:
-  easy-remna                                 Чистый сервер → мастер; установлен → донастройка / меню
+  easy-remna [--lang ru|en]                  Чистый сервер → мастер; установлен → донастройка / меню
+  easy-remna lang [ru|en]                    Сменить язык интерфейса (Русский / English)
   easy-remna wizard [--save-only <file.env>] Пошаговый мастер первичной установки
   easy-remna reconfigure [--save-only <f>]   Интерактивная донастройка (без сброса БД и секретов)
   easy-remna install [опции]                 Установка (CLI / по готовому .env файлу)
@@ -621,21 +704,26 @@ cmd_install() {
 cmd_status() {
     load_config
     print_banner
-    printf '%b=== Конфигурация ===%b\n' "$C_BOLD" "$C_RESET"
-    printf 'Роль: %s | Домен: %s | Заглушка: %s (%s) | Каскад: %s\n\n' \
-        "${ROLE:-не установлена}" "${MAIN_DOMAIN:-—}" "${DECOY_THEME:-—}" "${DECOY_LANG:-en}" "${CASCADE_ENABLED:-false}"
+    printf '%b=== %s ===%b\n' "$C_BOLD" "$(msg 'Конфигурация' 'Configuration')" "$C_RESET"
+    if is_en; then
+        printf 'Role: %s | Domain: %s | Decoy: %s (%s) | Cascade: %s | UI lang: %s\n\n' \
+            "${ROLE:-not installed}" "${MAIN_DOMAIN:-—}" "${DECOY_THEME:-—}" "${DECOY_LANG:-en}" "${CASCADE_ENABLED:-false}" "${UI_LANG:-ru}"
+    else
+        printf 'Роль: %s | Домен: %s | Заглушка: %s (%s) | Каскад: %s | Язык: %s\n\n' \
+            "${ROLE:-не установлена}" "${MAIN_DOMAIN:-—}" "${DECOY_THEME:-—}" "${DECOY_LANG:-en}" "${CASCADE_ENABLED:-false}" "${UI_LANG:-ru}"
+    fi
 
-    printf '%b=== Docker контейнеры ===%b\n' "$C_BOLD" "$C_RESET"
-    docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' 2>/dev/null || echo "(Docker недоступен)"
+    printf '%b=== %s ===%b\n' "$C_BOLD" "$(msg 'Docker контейнеры' 'Docker containers')" "$C_RESET"
+    docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' 2>/dev/null || msg "(Docker недоступен)" "(Docker unavailable)"
 
-    printf '\n%b=== Системные службы и таймеры ===%b\n' "$C_BOLD" "$C_RESET"
+    printf '\n%b=== %s ===%b\n' "$C_BOLD" "$(msg 'Системные службы и таймеры' 'System services & timers')" "$C_RESET"
     local unit
     for unit in nginx fail2ban ufw certbot.timer easy-remna-autoupdate.timer easy-remna-backup.timer; do
         printf '  %-32s %s\n' "$unit" "$(systemctl is-active "$unit" 2>/dev/null || echo inactive)"
     done
 
     if [[ -f "$EASY_REMNA_CREDS" ]]; then
-        printf '\nСводка доступа: %s\n' "$EASY_REMNA_CREDS"
+        printf '\n%s: %s\n' "$(msg 'Сводка доступа' 'Credentials summary')" "$EASY_REMNA_CREDS"
     fi
 }
 
@@ -791,13 +879,40 @@ interactive_menu() {
         print_banner
         load_config
         if [[ -n "${MAIN_DOMAIN:-}" ]]; then
-            printf '  Домен: %b%s%b | Роль: %b%s%b | Заглушка: %b%s%b\n\n' \
-                "$C_GREEN" "$MAIN_DOMAIN" "$C_RESET" "$C_CYAN" "${ROLE:-single}" "$C_RESET" "$C_MAGENTA" "${DECOY_THEME:-—}" "$C_RESET"
+            if is_en; then
+                printf '  Domain: %b%s%b | Role: %b%s%b | Decoy: %b%s%b | Lang: %s\n\n' \
+                    "$C_GREEN" "$MAIN_DOMAIN" "$C_RESET" "$C_CYAN" "${ROLE:-single}" "$C_RESET" "$C_MAGENTA" "${DECOY_THEME:-—}" "$C_RESET" "${UI_LANG:-en}"
+            else
+                printf '  Домен: %b%s%b | Роль: %b%s%b | Заглушка: %b%s%b | Язык: %s\n\n' \
+                    "$C_GREEN" "$MAIN_DOMAIN" "$C_RESET" "$C_CYAN" "${ROLE:-single}" "$C_RESET" "$C_MAGENTA" "${DECOY_THEME:-—}" "$C_RESET" "${UI_LANG:-ru}"
+            fi
         fi
-        cat <<'EOF'
+        if is_en; then
+            cat <<'EOF'
+  1) Reconfigure installed server (pick sections → diff → apply)
+  2) Full setup / reinstall wizard
+  3) Switch decoy website (16 themes + procedural generator)
+  4) Nginx: manage panel / subscription redirects
+  5) SSL Let's Encrypt: status / renew
+  6) fail2ban (404 → 429 → 503): status / unban IP / whitelist
+  7) Firewall (22, 80, 443 TCP/UDP): status / reapply
+  8) Update now (panel + node + Xray-core + RU geodata + CDN IPs)
+  9) Backup & restore (AES-256 / Telegram / rclone)
+ 10) Client migration (Remnawave / 3X-UI / Marzban)
+ 11) Cascade setup (Entry → [Mid] → Exit / failover)
+ 12) Whitelist bypass / DPI (ASN check, anti-dpi, 9 CDNs, RU bridge)
+ 13) Status & self-diagnostics (doctor)
+ 14) Show access credentials (credentials.txt)
+ 15) Rotate secrets & redirects (cookie-gate / short links)
+ 16) Switch language / Сменить язык [ru / en]
+ 17) Uninstall easy-remna
+  0) Exit
+EOF
+        else
+            cat <<'EOF'
   1) Донастроить установленный сервер (выбрать разделы → применить)
   2) Полный мастер установки / переустановки (wizard)
-  3) Сменить сайт-заглушку (16 многостраничных вариантов)
+  3) Сменить сайт-заглушку (16 тем + процедурная генерация)
   4) Nginx: управление редиректами панели / подписок
   5) SSL Let's Encrypt: статус / продление
   6) fail2ban (404 → 429 → 503): статус / разбан IP / белый список
@@ -810,12 +925,14 @@ interactive_menu() {
  13) Статус и самодиагностика (doctor)
  14) Показать сводку доступа (credentials.txt)
  15) Ротация секретов и редиректов (cookie-gate / ссылки)
- 16) Удалить easy-remna
+ 16) Сменить язык / Switch language [ru / en]
+ 17) Удалить easy-remna
   0) Выход
 EOF
+        fi
         printf '\n'
         local choice=""
-        read -r -p "Выберите пункт [0-16]: " choice
+        read -r -p "$(msg 'Выберите пункт [0-17]' 'Select option [0-17]'): " choice
         case "$choice" in
             1) cmd_reconfigure ;;
             2) cmd_wizard ;;
@@ -921,16 +1038,62 @@ EOF
             13) cmd_status; printf '\n'; cmd_doctor || true ;;
             14) [[ -f "$EASY_REMNA_CREDS" ]] && cat "$EASY_REMNA_CREDS" || echo "Файл ${EASY_REMNA_CREDS} ещё не создан." ;;
             15) cmd_rotate_secrets ;;
-            16) cmd_uninstall ;;
+            16) cmd_lang ;;
+            17) cmd_uninstall ;;
             0)  exit 0 ;;
-            *)  log_warn "Неверный выбор." ;;
+            *)  log_warn "$(msg 'Неверный выбор.' 'Invalid choice.')" ;;
         esac
         printf '\n'
-        read -r -p "Нажмите Enter для продолжения..." _
+        read -r -p "$(msg 'Нажмите Enter для продолжения...' 'Press Enter to continue...')" _
     done
 }
 
 main() {
+    # Парсинг глобального флага --lang / -l до подкоманды
+    local _args=()
+    while (( $# > 0 )); do
+        case "$1" in
+            --lang|-l)
+                [[ $# -ge 2 ]] || die "Missing value for $1 (expected: ru | en)"
+                local _norm_l=""
+                _norm_l="$(i18n_normalize_lang "$2" 2>/dev/null || true)"
+                [[ -n "$_norm_l" ]] || die "Unknown language '$2' (expected: ru | en)"
+                UI_LANG="$_norm_l"
+                UI_LANG_EXPLICIT="true"
+                export UI_LANG
+                shift 2
+                ;;
+            --lang=*)
+                local _lv="${1#*=}" _norm_l=""
+                _norm_l="$(i18n_normalize_lang "$_lv" 2>/dev/null || true)"
+                [[ -n "$_norm_l" ]] || die "Unknown language '${_lv}' (expected: ru | en)"
+                UI_LANG="$_norm_l"
+                UI_LANG_EXPLICIT="true"
+                export UI_LANG
+                shift
+                ;;
+            *)
+                _args+=("$1")
+                shift
+                ;;
+        esac
+    done
+    if (( ${#_args[@]} > 0 )); then
+        set -- "${_args[@]}"
+    else
+        set --
+    fi
+
+    # Подгружаем сохранённый язык из config.env (если флаг/env не заданы явно)
+    if [[ "${UI_LANG_EXPLICIT:-false}" != "true" && -r "$EASY_REMNA_CONF" ]]; then
+        local _saved_lang=""
+        _saved_lang="$(sed -n "s/^UI_LANG=['\"]*\([a-zA-Z_-]*\)['\"]*$/\1/p" "$EASY_REMNA_CONF" 2>/dev/null | head -n 1 || true)"
+        if [[ -n "$_saved_lang" ]]; then
+            UI_LANG="$(i18n_normalize_lang "$_saved_lang" 2>/dev/null || echo ru)"
+            export UI_LANG
+        fi
+    fi
+
     if (( $# == 0 )); then
         require_root
         local det_rc=0
@@ -941,33 +1104,53 @@ main() {
             load_config "$EASY_REMNA_CONF"
             print_banner
             _wiz_show_live_card
-            echo "easy-remna уже установлен. Что сделать?"
-            echo "  1) Донастроить (выбрать разделы, увидеть diff «было → стало» и применить) [по умолчанию]"
-            echo "  2) Открыть полное меню управления (статус, бэкап, разбан IP, обновления...)"
-            echo "  3) Запустить полный мастер с начала (wizard)"
-            echo "  0) Выход"
+            if is_en; then
+                echo "easy-remna is already installed. What would you like to do?"
+                echo "  1) Reconfigure (pick sections, review diff, and apply) [default]"
+                echo "  2) Open full management menu (status, backup, unban IP, updates...)"
+                echo "  3) Run full setup wizard from scratch"
+                echo "  4) Switch language / Сменить язык [current: ${UI_LANG:-en}]"
+                echo "  0) Exit"
+            else
+                echo "easy-remna уже установлен. Что сделать?"
+                echo "  1) Донастроить (выбрать разделы, увидеть diff «было → стало» и применить) [по умолчанию]"
+                echo "  2) Открыть полное меню управления (статус, бэкап, разбан IP, обновления...)"
+                echo "  3) Запустить полный мастер с начала (wizard)"
+                echo "  4) Сменить язык / Switch language [сейчас: ${UI_LANG:-ru}]"
+                echo "  0) Выход"
+            fi
             printf '\n'
             local entry_ch=""
-            read -r -p "Выбор [1]: " entry_ch
+            read -r -p "$(msg 'Выбор [1]' 'Choice [1]'): " entry_ch
             case "${entry_ch:-1}" in
                 1) cmd_reconfigure ;;
                 2) interactive_menu ;;
                 3) cmd_wizard ;;
+                4) cmd_lang; main ;;
                 0) return 0 ;;
                 *) interactive_menu ;;
             esac
             return 0
         elif (( det_rc == 2 )); then
-            # Найден Remnawave/Remnanode без /etc/easy-remna/config.env
             print_banner
-            log_warn "Обнаружена существующая установка Remnawave (/opt/remnawave или /opt/remnanode) без конфига easy-remna."
-            log_info "БД и APP_SECRET в существующем .env НЕ будут перезаписаны."
-            echo "  1) Подхватить существующую установку и донастроить [по умолчанию]"
-            echo "  2) Запустить полный мастер (сохранив существующий .env БД)"
-            echo "  3) Открыть меню управления"
-            echo "  0) Выход"
+            [[ "${UI_LANG_EXPLICIT:-false}" != "true" ]] && i18n_select_lang
+            if is_en; then
+                log_warn "Existing Remnawave installation detected (/opt/remnawave or /opt/remnanode) without easy-remna config."
+                log_info "Your database and APP_SECRET in existing .env will NOT be overwritten."
+                echo "  1) Adopt existing installation and reconfigure [default]"
+                echo "  2) Run full wizard (preserving existing DB .env)"
+                echo "  3) Open management menu"
+                echo "  0) Exit"
+            else
+                log_warn "Обнаружена существующая установка Remnawave (/opt/remnawave или /opt/remnanode) без конфига easy-remna."
+                log_info "БД и APP_SECRET в существующем .env НЕ будут перезаписаны."
+                echo "  1) Подхватить существующую установку и донастроить [по умолчанию]"
+                echo "  2) Запустить полный мастер (сохранив существующий .env БД)"
+                echo "  3) Открыть меню управления"
+                echo "  0) Выход"
+            fi
             local entry_ch=""
-            read -r -p "Выбор [1]: " entry_ch
+            read -r -p "$(msg 'Выбор [1]' 'Choice [1]'): " entry_ch
             case "${entry_ch:-1}" in
                 1) cmd_reconfigure ;;
                 2) _wiz_import_unmanaged_defaults; cmd_wizard ;;
@@ -976,10 +1159,15 @@ main() {
             esac
             return 0
         else
-            # Чистый сервер -> сразу предлагаем пошаговый мастер установки (Enter -> поехали!)
+            # Чистый сервер -> сначала выбор языка (RU/EN), затем сразу пошаговый мастер!
             print_banner
-            log_info "Обнаружен чистый сервер (конфигурация ${EASY_REMNA_CONF} не найдена)."
-            if prompt_yes_no "Запустить пошаговый мастер автонастройки? (n — открыть обычное меню)" "y"; then
+            [[ "${UI_LANG_EXPLICIT:-false}" != "true" ]] && i18n_select_lang
+            log_info "$(msg \
+                "Обнаружен чистый сервер (конфигурация ${EASY_REMNA_CONF} не найдена)." \
+                "Clean server detected (configuration ${EASY_REMNA_CONF} not found).")"
+            if prompt_yes_no "$(msg \
+                'Запустить пошаговый мастер автонастройки? (n — открыть обычное меню)' \
+                'Launch the step-by-step auto-setup wizard? (n — open management menu)')" "y"; then
                 cmd_wizard
                 return 0
             fi
@@ -993,6 +1181,7 @@ main() {
     case "$cmd" in
         -h|--help|help)      usage ;;
         -v|--version)        echo "easy-remna ${EASY_REMNA_VERSION}" ;;
+        lang|language)       cmd_lang "$@" ;;
         wizard)              cmd_wizard "$@" ;;
         reconfigure|config)  cmd_reconfigure "$@" ;;
         install)             cmd_install "$@" ;;

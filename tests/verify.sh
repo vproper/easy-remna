@@ -582,8 +582,8 @@ WIZ_OUT="${TMP}/wizard-generated.env"
 #   5 (меняем заглушку на meridian-log)
 #   2 (меняем язык на ru)
 #   y (подтверждаем и сохраняем!)
-printf '1\n1\ndemo.example.org\n1\n\n1\n2\n2\n1\nn\n8\n5\n2\ny\n' \
-    | env -u SSH_CLIENT -u SSH_CONNECTION bash "${ROOT}/easy-remna.sh" wizard --offline-probe --save-only "$WIZ_OUT" >/dev/null
+printf '1\n1\n1\ndemo.example.org\n1\n\n1\n2\n2\n1\nn\n8\n5\n2\ny\n' \
+    | env -u SSH_CLIENT -u SSH_CONNECTION -u UI_LANG -u EASY_REMNA_LANG bash "${ROOT}/easy-remna.sh" wizard --offline-probe --save-only "$WIZ_OUT" >/dev/null
 
 bash -c "
 set -euo pipefail
@@ -937,8 +937,8 @@ WIZ_CDN_OUT="${TMP}/wizard-vk-cdn.env"
 #       3(cdn), 1(vk), cdn-vk.example.org, ""(sni=cdn-vk), y(proxy-sub), 2(separate squad Whitelist-Bypass),
 #       y(origin-secret), cdn-ya.example.org(split dl),
 #       0(decoy random), 1(en), n(no TG), y(save!)
-printf '1\n1\norigin.example.org\n1\n\n1\n3\n1\ncdn-vk.example.org\n\ny\n2\ny\ncdn-ya.example.org\n0\n1\nn\ny\n' \
-    | env -u SSH_CLIENT -u SSH_CONNECTION bash "${ROOT}/easy-remna.sh" wizard --offline-probe --save-only "$WIZ_CDN_OUT" >/dev/null
+printf '1\n1\n1\norigin.example.org\n1\n\n1\n3\n1\ncdn-vk.example.org\n\ny\n2\ny\ncdn-ya.example.org\n0\n1\nn\ny\n' \
+    | env -u SSH_CLIENT -u SSH_CONNECTION -u UI_LANG -u EASY_REMNA_LANG bash "${ROOT}/easy-remna.sh" wizard --offline-probe --save-only "$WIZ_CDN_OUT" >/dev/null
 bash -c "
 set -euo pipefail
 source '${WIZ_CDN_OUT}'
@@ -950,6 +950,62 @@ source '${WIZ_CDN_OUT}'
 [[ \"\$WL_DOWNLOAD_DOMAIN\" == 'cdn-ya.example.org' ]]
 "
 echo "  [OK] Single-VPS CDN (9 пресетов, CIDR collapse, multi-CDN Hosts, Nginx anti-cache + Origin-Verify, wizard VK CDN) проверен!"
+
+echo "==> 13. Проверка выбора языка CLI (ru / en) и мультиязычной документации (ru / en / fa / zh-CN)"
+bash "${ROOT}/easy-remna.sh" --lang en --help | grep -q 'Usage:'
+bash "${ROOT}/easy-remna.sh" --lang ru --help | grep -q 'Использование:'
+EASY_REMNA_LANG=en bash "${ROOT}/easy-remna.sh" whitelist cdn-providers | grep -q 'Supported CDN presets'
+bash "${ROOT}/easy-remna.sh" --lang ru whitelist cdn-providers | grep -q 'Поддерживаемые CDN-пресеты'
+bash "${ROOT}/easy-remna.sh" lang en | grep -q 'English (en)'
+
+# Интерактивный выбор английского (2) в чистом мастере
+WIZ_EN_OUT="${TMP}/wizard-en.env"
+WIZ_EN_LOG="${TMP}/wizard-en.log"
+printf '2\n1\n1\nen-demo.example.org\n1\n\n1\n2\n0\n1\nn\ny\n' \
+    | env -u SSH_CLIENT -u SSH_CONNECTION -u UI_LANG -u EASY_REMNA_LANG bash "${ROOT}/easy-remna.sh" wizard --offline-probe --save-only "$WIZ_EN_OUT" > "$WIZ_EN_LOG"
+grep -q 'Choose wizard mode:' "$WIZ_EN_LOG"
+grep -q 'REVIEW CONFIGURATION BEFORE AUTO-INSTALL' "$WIZ_EN_LOG"
+bash -c "set -euo pipefail; source '${WIZ_EN_OUT}'; [[ \"\$UI_LANG\" == 'en' && \"\$MAIN_DOMAIN\" == 'en-demo.example.org' ]]"
+
+# Переключение языка en -> ru через reconfigure (раздел 12)
+RECONF_LANG_OUT="${TMP}/wizard-lang-ru.env"
+printf '12\n1\ny\n' \
+    | env -u SSH_CLIENT -u SSH_CONNECTION -u UI_LANG -u EASY_REMNA_LANG bash "${ROOT}/easy-remna.sh" reconfigure \
+        --offline-probe --config "$WIZ_EN_OUT" --save-only "$RECONF_LANG_OUT" >/dev/null
+bash -c "set -euo pipefail; source '${RECONF_LANG_OUT}'; [[ \"\$UI_LANG\" == 'ru' ]]"
+
+# Проверка всех 4 языков документации и валидности относительных ссылок
+python3 - "$ROOT" <<'PYEOF'
+import re, sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+guides = ["CLIENTS.md", "CDN-SETUP.md", "CASCADE.md", "MIGRATION.md", "BACKUP-RESTORE.md", "OPERATIONS.md"]
+expected = [
+    root / "README.md",
+    root / "README.en.md",
+    root / "README.fa.md",
+    root / "README.zh-CN.md",
+]
+for g in guides:
+    expected.append(root / "docs" / g)
+    for lang in ("en", "fa", "zh-CN"):
+        expected.append(root / "docs" / lang / g)
+
+link_re = re.compile(r'\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)')
+href_re = re.compile(r'href=["\']([^"\'#]+)(?:#[^"\']*)?["\']')
+for mf in expected:
+    assert mf.is_file() and mf.stat().st_size > 200, f"Missing/too small doc: {mf}"
+    txt = mf.read_text(encoding="utf-8")
+    for rx in (link_re, href_re):
+        for m in rx.finditer(txt):
+            tgt = m.group(1).strip()
+            if not tgt or tgt.startswith(("http://", "https://", "mailto:", "happ://")):
+                continue
+            resolved = (mf.parent / tgt).resolve()
+            assert resolved.exists(), f"Broken link in {mf}: {tgt}"
+print(f"  [OK] i18n (ru/en CLI + wizard + reconfigure) и все {len(expected)} файлов документации (ru/en/fa/zh-CN) валидны!")
+PYEOF
 
 echo ""
 echo "✅ ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ УСПЕШНО!"

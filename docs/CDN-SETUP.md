@@ -1,3 +1,5 @@
+**🇷🇺 Русский** · [🇬🇧 English](en/CDN-SETUP.md) · [🇮🇷 فارسی](fa/CDN-SETUP.md) · [🇨🇳 简体中文](zh-CN/CDN-SETUP.md) · [⬅ README](../README.md)
+
 # Пошаговая инструкция: настройка CDN для обхода «белых списков» (БС) с одного зарубежного VPS
 
 Эта инструкция описывает, как настроить **отдельное подключение (`connection`) обхода БС** в подписке Remnawave, используя **единственный зарубежный VPS** и собственный CDN-ресурс (VK Cloud CDN, Yandex Cloud CDN, EdgeCenter, Selectel, Gcore, Cloudflare, Fastly, AWS CloudFront или любой свой reverse-proxy) — **без второго РФ-сервера и без Reality**.

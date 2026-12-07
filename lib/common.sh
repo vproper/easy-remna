@@ -63,7 +63,11 @@ die() {
 
 require_root() {
     if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
-        die "Запустите скрипт от root (например: sudo bash $0 ...)."
+        if [[ "${UI_LANG:-ru}" == "en" ]]; then
+            die "Please run as root (e.g.: sudo bash $0 ...)."
+        else
+            die "Запустите скрипт от root (например: sudo bash $0 ...)."
+        fi
     fi
 }
 
@@ -277,9 +281,17 @@ prompt_val() {
     local input=""
     if [[ "$is_secret" == "true" ]]; then
         if [[ -n "$shown_default" ]]; then
-            read -r -s -p "${prompt_text} [задано, Enter — оставить]: " input
+            if [[ "${UI_LANG:-ru}" == "en" ]]; then
+                read -r -s -p "${prompt_text} [set, Enter — keep]: " input
+            else
+                read -r -s -p "${prompt_text} [задано, Enter — оставить]: " input
+            fi
         else
-            read -r -s -p "${prompt_text} [Enter — автогенерация]: " input
+            if [[ "${UI_LANG:-ru}" == "en" ]]; then
+                read -r -s -p "${prompt_text} [Enter — auto-generate]: " input
+            else
+                read -r -s -p "${prompt_text} [Enter — автогенерация]: " input
+            fi
         fi
         printf '\n'
     else
@@ -323,6 +335,7 @@ save_config() {
     chmod 600 "$tmp"
 
     local keys=(
+        UI_LANG
         ROLE MAIN_DOMAIN INCLUDE_WWW PANEL_DOMAIN SUB_DOMAIN SINGLE_DOMAIN_MODE
         LE_EMAIL SSL_METHOD CF_API_TOKEN
         ADMIN_USER REMNA_API_TOKEN REMNA_API_URL REMNA_TOKEN_NAME
@@ -368,10 +381,16 @@ save_config() {
 
 load_config() {
     local file="${1:-$EASY_REMNA_CONF}"
+    local _forced_lang=""
+    [[ "${UI_LANG_EXPLICIT:-false}" == "true" && -n "${UI_LANG:-}" ]] && _forced_lang="$UI_LANG"
     if [[ -f "$file" ]]; then
         # shellcheck disable=SC1090
         source "$file"
     fi
+    if [[ -n "$_forced_lang" ]]; then
+        UI_LANG="$_forced_lang"
+    fi
+    [[ -n "${UI_LANG:-}" ]] && export UI_LANG
 }
 
 # Установка базовых системных пакетов и Docker

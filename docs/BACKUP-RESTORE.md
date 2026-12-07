@@ -1,3 +1,5 @@
+**🇷🇺 Русский** · [🇬🇧 English](en/BACKUP-RESTORE.md) · [🇮🇷 فارسی](fa/BACKUP-RESTORE.md) · [🇨🇳 简体中文](zh-CN/BACKUP-RESTORE.md) · [⬅ README](../README.md)
+
 # Бэкапы, восстановление и переезд на новый VPS / домен
 
 `easy-remna` автоматически делает ежедневные полные бэкапы (PostgreSQL + переносимый JSON клиентов + конфиги + SSL), поддерживает шифрование **AES-256-CBC (PBKDF2)**, отправку в **Telegram**, выгрузку через **rclone** (S3 / Google Drive / Яндекс Диск / Backblaze B2) и восстановление **со сменой домена**.

@@ -52,9 +52,9 @@ _wiz_read() {
 
     if [[ "$is_secret" == "true" ]]; then
         if [[ -n "$default_val" ]]; then
-            printf '%s [задано, Enter — оставить]: ' "$prompt_text"
+            printf '%s [%s]: ' "$prompt_text" "$(msg 'задано, Enter — оставить' 'set, Enter — keep')"
         else
-            printf '%s [Enter — автогенерация]: ' "$prompt_text"
+            printf '%s [%s]: ' "$prompt_text" "$(msg 'Enter — автогенерация' 'Enter — auto-generate')"
         fi
         if [[ -t 0 ]]; then
             read -r -s input || true
@@ -122,13 +122,15 @@ _wiz_run_stage() {
     if "$@"; then
         t1="$(date +%s)"
         elapsed=$(( t1 - t0 ))
-        printf '%b  ✓ Готово (%ds): %s%b\n' "$C_GREEN" "$elapsed" "$label" "$C_RESET"
+        printf '%b  ✓ %s (%ds): %s%b\n' "$C_GREEN" "$(msg 'Готово' 'Done')" "$elapsed" "$label" "$C_RESET"
         return 0
     else
         local rc=$?
-        log_err "Ошибка на этапе [${WIZ_CURRENT_STEP}/${WIZ_TOTAL_STEPS}]: ${label} (код ${rc})"
+        log_err "$(msg \
+            "Ошибка на этапе [${WIZ_CURRENT_STEP}/${WIZ_TOTAL_STEPS}]: ${label} (код ${rc})" \
+            "Failed at stage [${WIZ_CURRENT_STEP}/${WIZ_TOTAL_STEPS}]: ${label} (exit ${rc})")"
         if [[ -f "$EASY_REMNA_LOG" ]]; then
-            printf '%b--- Последние строки лога (%s) ---%b\n' "$C_YELLOW" "$EASY_REMNA_LOG" "$C_RESET" >&2
+            printf '%b--- %s (%s) ---%b\n' "$C_YELLOW" "$(msg 'Последние строки лога' 'Last log lines')" "$EASY_REMNA_LOG" "$C_RESET" >&2
             tail -n +"$((log_mark + 1))" "$EASY_REMNA_LOG" | tail -n 25 >&2 || true
         fi
         return "$rc"
@@ -244,15 +246,26 @@ _wiz_fill_randomized_defaults() {
 # --- Интерактивные шаги 1..9 ---
 
 _wiz_step_1_role() {
-    _wiz_header "Шаг 1" "Сценарий и роль этого сервера" \
-        "Выберите, какую задачу выполняет этот VPS."
-    cat <<'EOF'
+    _wiz_header "$(msg 'Шаг 1' 'Step 1')" \
+        "$(msg 'Сценарий и роль этого сервера' 'Server scenario & role')" \
+        "$(msg 'Выберите, какую задачу выполняет этот VPS.' 'Choose what role this VPS will serve.')"
+    if is_en; then
+        cat <<'EOF'
+  1) All-in-one (single)       — Remnawave Panel + VPN node (XHTTP + Hysteria2) [recommended]
+  2) Entry bridge (entry)      — Client ingress (e.g. RU cloud for whitelist bypass) → cascade to Exit
+  3) Exit server (exit)        — Foreign VPN exit node (connects to panel / cascade)
+  4) Intermediate hop (mid)    — Middle hop in a multi-hop chain (Entry → Mid → Exit)
+  5) Panel only (panel)        — Management panel & subscription page only (no VPN node)
+EOF
+    else
+        cat <<'EOF'
   1) Всё-в-одном (single)     — Панель Remnawave + VPN-нода (XHTTP + Hysteria2) [рекомендуется]
   2) Входной мост (entry)     — Приём клиентов (например, РФ-облако для обхода БС) → каскад на Exit
   3) Выходной сервер (exit)   — Зарубежная VPN-нода (подключается к панели / каскаду)
   4) Промежуточный узел (mid) — Средний хоп мульти-хоп цепочки (Entry → Mid → Exit)
   5) Только панель (panel)    — Только панель управления и страница подписок (без VPN)
 EOF
+    fi
     local def_num="1"
     case "${ROLE:-single}" in
         single) def_num="1" ;;
@@ -263,61 +276,68 @@ EOF
     esac
     local ch=""
     while true; do
-        _wiz_read ch "Ваш выбор [1-5]" "$def_num"
+        _wiz_read ch "$(msg 'Ваш выбор [1-5]' 'Your choice [1-5]')" "$def_num"
         case "$ch" in
             1|single) ROLE="single"; break ;;
             2|entry)  ROLE="entry";  break ;;
             3|exit)   ROLE="exit";   break ;;
             4|mid)    ROLE="mid";    break ;;
             5|panel)  ROLE="panel";  break ;;
-            *) log_warn "Введите число от 1 до 5." ;;
+            *) log_warn "$(msg 'Введите число от 1 до 5.' 'Enter a number between 1 and 5.')" ;;
         esac
     done
 
     if [[ "$ROLE" == "exit" || "$ROLE" == "entry" || "$ROLE" == "mid" ]]; then
         printf '\n'
-        _wiz_read NODE_SECRET_KEY "Вставьте SECRET_KEY ноды (из панели Remnawave → Nodes → Add)" "${NODE_SECRET_KEY:-}" "true"
-        _wiz_read WIZ_REMOTE_PANEL_IP "IP сервера панели Remnawave (для точечного доступа к порту ноды, Enter — пропустить)" "${WIZ_REMOTE_PANEL_IP:-}"
+        _wiz_read NODE_SECRET_KEY "$(msg 'Вставьте SECRET_KEY ноды (из панели Remnawave → Nodes → Add)' 'Paste node SECRET_KEY (from Remnawave Panel → Nodes → Add)')" "${NODE_SECRET_KEY:-}" "true"
+        _wiz_read WIZ_REMOTE_PANEL_IP "$(msg 'IP сервера панели Remnawave (для точечного доступа к порту ноды, Enter — пропустить)' 'Remnawave panel server IP (for strict node-port firewall rule, Enter — skip)')" "${WIZ_REMOTE_PANEL_IP:-}"
     fi
 }
 
 _wiz_step_2_domains() {
-    _wiz_header "Шаг 2" "Домен и адреса панели / подписок" \
-        "По умолчанию панель и подписки получают случайные нейтральные поддомены и пути."
+    _wiz_header "$(msg 'Шаг 2' 'Step 2')" \
+        "$(msg 'Домен и адреса панели / подписок' 'Domain and panel / subscription URLs')" \
+        "$(msg 'По умолчанию панель и подписки получают случайные нейтральные поддомены и пути.' 'By default, panel and subscription endpoints get neutral randomized subdomains & paths.')"
     while true; do
-        _wiz_read MAIN_DOMAIN "Основной домен (например, mybrand.com)" "${MAIN_DOMAIN:-}"
+        _wiz_read MAIN_DOMAIN "$(msg 'Основной домен (например, mybrand.com)' 'Primary domain (e.g. mybrand.com)')" "${MAIN_DOMAIN:-}"
         MAIN_DOMAIN="${MAIN_DOMAIN#http://}"
         MAIN_DOMAIN="${MAIN_DOMAIN#https://}"
         MAIN_DOMAIN="${MAIN_DOMAIN%%/*}"
         if ! is_valid_domain "$MAIN_DOMAIN"; then
-            log_warn "Некорректный домен: '${MAIN_DOMAIN}'. Пример: mybrand.com"
+            log_warn "$(msg "Некорректный домен: '${MAIN_DOMAIN}'. Пример: mybrand.com" "Invalid domain: '${MAIN_DOMAIN}'. Example: mybrand.com")"
             MAIN_DOMAIN=""
             continue
         fi
         if is_ru_tld "$MAIN_DOMAIN"; then
             if [[ "$ROLE" == "entry" ]]; then
-                log_info "Замечен .ru/.рф домен (для входного РФ-моста допустимо ради SNI в белых списках)."
+                log_info "$(msg 'Замечен .ru/.рф домен (для входного РФ-моста допустимо ради SNI в белых списках).' 'Detected .ru TLD (allowed for RU entry bridge SNI in whitelists).')"
             else
-                log_warn "Домен ${MAIN_DOMAIN} в зоне .ru/.su/.рф — для зарубежного сервера лучше использовать нероссийский домен!"
-                _wiz_yn "Всё равно использовать ${MAIN_DOMAIN}?" "n" || { MAIN_DOMAIN=""; continue; }
+                log_warn "$(msg "Домен ${MAIN_DOMAIN} в зоне .ru/.su/.рф — для зарубежного сервера лучше использовать нероссийский домен!" "Domain ${MAIN_DOMAIN} uses a Russian TLD — use a non-RU domain for a foreign server!")"
+                _wiz_yn "$(msg "Всё равно использовать ${MAIN_DOMAIN}?" "Continue with ${MAIN_DOMAIN} anyway?")" "n" || { MAIN_DOMAIN=""; continue; }
             fi
         fi
         break
     done
 
     if [[ "$WIZ_PROFILE" == "full" ]]; then
-        _wiz_yn "Добавить www.${MAIN_DOMAIN} в сертификат и Nginx?" "${INCLUDE_WWW:-n}" && INCLUDE_WWW="true" || INCLUDE_WWW="false"
+        _wiz_yn "$(msg "Добавить www.${MAIN_DOMAIN} в сертификат и Nginx?" "Include www.${MAIN_DOMAIN} in SSL cert & Nginx?")" "${INCLUDE_WWW:-n}" && INCLUDE_WWW="true" || INCLUDE_WWW="false"
     fi
 
     if [[ "$ROLE" == "single" || "$ROLE" == "panel" ]]; then
-        printf '\nСхема адресов панели и подписок:\n'
-        echo "  1) Случайные нейтральные поддомены (например edge-a7k2m9p4.${MAIN_DOMAIN}) [рекомендуется]"
-        echo "  2) Один домен (${MAIN_DOMAIN}) со случайными путями и cookie-gate (не нужны лишние A-записи)"
-        echo "  3) Задать свои поддомены вручную"
+        printf '\n%s:\n' "$(msg 'Схема адресов панели и подписок' 'Panel & subscription address layout')"
+        if is_en; then
+            echo "  1) Neutral random subdomains (e.g. edge-a7k2m9p4.${MAIN_DOMAIN}) [recommended]"
+            echo "  2) Single domain (${MAIN_DOMAIN}) with random paths & cookie-gate (no extra DNS A records)"
+            echo "  3) Enter custom subdomains manually"
+        else
+            echo "  1) Случайные нейтральные поддомены (например edge-a7k2m9p4.${MAIN_DOMAIN}) [рекомендуется]"
+            echo "  2) Один домен (${MAIN_DOMAIN}) со случайными путями и cookie-gate (не нужны лишние A-записи)"
+            echo "  3) Задать свои поддомены вручную"
+        fi
         local def_scheme="1"
         [[ "${SINGLE_DOMAIN_MODE:-false}" == "true" ]] && def_scheme="2"
         local sc=""
-        _wiz_read sc "Выберите схему [1-3]" "$def_scheme"
+        _wiz_read sc "$(msg 'Выберите схему [1-3]' 'Select layout [1-3]')" "$def_scheme"
         case "$sc" in
             2)
                 SINGLE_DOMAIN_MODE="true"
@@ -372,21 +392,27 @@ _wiz_step_2_domains() {
 }
 
 _wiz_step_3_ssl() {
-    _wiz_header "Шаг 3" "SSL-сертификат Let's Encrypt (автопродление)" \
-        "Выпускается единый ECDSA P-256 SAN-сертификат + deploy-hook для Nginx и Hysteria2."
-    _wiz_read LE_EMAIL "Email для уведомлений Let's Encrypt" "${LE_EMAIL:-hostmaster@${MAIN_DOMAIN}}"
-    printf '\nСпособ подтверждения домена:\n'
-    echo "  1) HTTP-01 (автоматически через порт 80, нужны A-записи DNS) [по умолчанию]"
-    echo "  2) DNS-01 через Cloudflare API (удобно без ожидания A-записей)"
+    _wiz_header "$(msg 'Шаг 3' 'Step 3')" \
+        "$(msg 'SSL-сертификат Let'\''s Encrypt (автопродление)' 'Let'\''s Encrypt SSL certificate (auto-renew)')" \
+        "$(msg 'Выпускается единый ECDSA P-256 SAN-сертификат + deploy-hook для Nginx и Hysteria2.' 'Issues a single ECDSA P-256 SAN cert + deploy-hook for Nginx and Hysteria2.')"
+    _wiz_read LE_EMAIL "$(msg 'Email для уведомлений Let'\''s Encrypt' 'Email for Let'\''s Encrypt notifications')" "${LE_EMAIL:-hostmaster@${MAIN_DOMAIN}}"
+    printf '\n%s:\n' "$(msg 'Способ подтверждения домена' 'Domain validation method')"
+    if is_en; then
+        echo "  1) HTTP-01 (automatic via port 80, requires DNS A records) [default]"
+        echo "  2) DNS-01 via Cloudflare API (no port 80 wait required)"
+    else
+        echo "  1) HTTP-01 (автоматически через порт 80, нужны A-записи DNS) [по умолчанию]"
+        echo "  2) DNS-01 через Cloudflare API (удобно без ожидания A-записей)"
+    fi
     local def_ssl="1"
     [[ "${SSL_METHOD:-http01}" == "dns-cloudflare" ]] && def_ssl="2"
     local sc=""
-    _wiz_read sc "Способ [1-2]" "$def_ssl"
+    _wiz_read sc "$(msg 'Способ [1-2]' 'Method [1-2]')" "$def_ssl"
     if [[ "$sc" == "2" ]]; then
         SSL_METHOD="dns-cloudflare"
         while [[ -z "${CF_API_TOKEN:-}" ]]; do
-            _wiz_read CF_API_TOKEN "Cloudflare API Token (права Zone:DNS:Edit)" "${CF_API_TOKEN:-}" "true"
-            [[ -n "${CF_API_TOKEN:-}" ]] || log_warn "Токен Cloudflare обязателен для DNS-01."
+            _wiz_read CF_API_TOKEN "$(msg 'Cloudflare API Token (права Zone:DNS:Edit)' 'Cloudflare API Token (Zone:DNS:Edit scope)')" "${CF_API_TOKEN:-}" "true"
+            [[ -n "${CF_API_TOKEN:-}" ]] || log_warn "$(msg 'Токен Cloudflare обязателен для DNS-01.' 'Cloudflare token is required for DNS-01.')"
         done
     else
         SSL_METHOD="http01"
@@ -443,23 +469,36 @@ _wiz_step_5_transports() {
 
 _wiz_step_6_whitelist() {
     [[ "$ROLE" != "panel" ]] || return 0
-    _wiz_header "Шаг 6" "Обход «белых списков» (БС) и жёсткого DPI/ТСПУ" \
-        "При жёстком IP-белом списке нужен РФ-мост (каскад) или разрешённый CDN. Reality не используется."
+    _wiz_header "$(msg 'Шаг 6' 'Step 6')" \
+        "$(msg 'Обход «белых списков» (БС) и жёсткого DPI/ТСПУ' 'Whitelist & strict DPI bypass')" \
+        "$(msg 'При жёстком IP-белом списке нужен РФ-мост (каскад) или разрешённый CDN. Reality не используется.' 'Strict IP whitelists require a RU bridge (cascade) or whitelisted CDN. No Reality.')"
 
     local rec_num="2" rec_hint="anti-dpi"
     if [[ "$ROLE" == "entry" || "$(_wiz_upper "${NODE_COUNTRY:-${WIZ_DETECTED_CC:-}}")" == "RU" ]]; then
-        rec_num="4"; rec_hint="ru-bridge (обнаружена РФ / входная роль)"
+        rec_num="4"
+        rec_hint="$(msg 'ru-bridge (обнаружена РФ / входная роль)' 'ru-bridge (RU / entry role detected)')"
     fi
-    printf '  Определено: страна=%s, хостер=%s → рекомендация: %b%s%b\n\n' \
-        "${WIZ_DETECTED_CC:-?}" "${WIZ_DETECTED_ORG:-?}" "$C_GREEN" "$rec_hint" "$C_RESET"
-    cat <<'EOF'
+    if is_en; then
+        printf '  Detected: country=%s, ASN=%s → recommended: %b%s%b\n\n' \
+            "${WIZ_DETECTED_CC:-?}" "${WIZ_DETECTED_ORG:-?}" "$C_GREEN" "$rec_hint" "$C_RESET"
+        cat <<'EOF'
+  1) off       — Base configuration without extra obfuscation
+  2) anti-dpi  — Separate Anti-DPI connection (XHTTP padding + xmux vs 16–20 KB freeze + TLS fragment)
+  3) cdn       — Single foreign VPS behind a CDN (VK / Yandex / EdgeCenter / Selectel / Gcore / CF / Fastly / CloudFront)
+  4) ru-bridge — Entry RU bridge preset (packet-up + anti-dpi + fragment toward Exit)
+EOF
+    else
+        printf '  Определено: страна=%s, хостер=%s → рекомендация: %b%s%b\n\n' \
+            "${WIZ_DETECTED_CC:-?}" "${WIZ_DETECTED_ORG:-?}" "$C_GREEN" "$rec_hint" "$C_RESET"
+        cat <<'EOF'
   1) off       — Базовая конфигурация без доп. обфускации
   2) anti-dpi  — XHTTP padding + xmux-ротация (от 16–20 КБ заморозки) + TLS fragment
   3) cdn       — ОДИН зарубежный VPS за белым CDN (VK Cloud / Yandex / EdgeCenter / Selectel / Gcore / CF / Fastly / CloudFront)
   4) ru-bridge — Пресет для входного РФ-моста (packet-up + anti-dpi + fragment до Exit)
 EOF
+    fi
     local wc=""
-    _wiz_read wc "Выберите режим [1-4]" "$rec_num"
+    _wiz_read wc "$(msg 'Выберите режим [1-4]' 'Select mode [1-4]')" "$rec_num"
     case "$wc" in
         1|off)              WL_MODE="off" ;;
         3|cdn|single-cdn)   WL_MODE="cdn" ;;
@@ -472,42 +511,54 @@ EOF
         whitelist_print_cdn_menu
         local cp=""
         while true; do
-            _wiz_read cp "Выберите провайдера CDN [1-9 или ID]" "${WL_CDN_PROVIDER:-1}"
+            _wiz_read cp "$(msg 'Выберите провайдера CDN [1-9 или ID]' 'Select CDN provider [1-9 or ID]')" "${WL_CDN_PROVIDER:-1}"
             local resolved_cp=""
             resolved_cp="$(whitelist_resolve_cdn_provider "$cp" 2>/dev/null || true)"
             if [[ -n "$resolved_cp" ]]; then
                 WL_CDN_PROVIDER="$resolved_cp"
                 break
             fi
-            log_warn "Неизвестный провайдер '${cp}'. Введите число 1–9 или ID (vk, yandex, edgecenter, selectel, gcore, cloudflare, fastly, cloudfront, custom)."
+            log_warn "$(msg \
+                "Неизвестный провайдер '${cp}'. Введите число 1–9 или ID (vk, yandex, edgecenter, selectel, gcore, cloudflare, fastly, cloudfront, custom)." \
+                "Unknown provider '${cp}'. Enter 1–9 or an ID (vk, yandex, edgecenter, selectel, gcore, cloudflare, fastly, cloudfront, custom).")"
         done
         whitelist_apply_cdn_preset "$WL_CDN_PROVIDER" "true"
         if [[ "$WL_CDN_PROVIDER" == "custom" ]]; then
-            _wiz_read WL_TRUSTED_PROXY_CIDRS "Доверенные IP/CIDR вашего прокси/CDN (через пробел)" "${WL_TRUSTED_PROXY_CIDRS:-}"
-            _wiz_read WL_CDN_REALIP_HEADER "Заголовок реального IP" "${WL_CDN_REALIP_HEADER:-X-Forwarded-For}"
+            _wiz_read WL_TRUSTED_PROXY_CIDRS "$(msg 'Доверенные IP/CIDR вашего прокси/CDN (через пробел)' 'Trusted proxy/CDN IP/CIDRs (space-separated)')" "${WL_TRUSTED_PROXY_CIDRS:-}"
+            _wiz_read WL_CDN_REALIP_HEADER "$(msg 'Заголовок реального IP' 'Real-IP header name')" "${WL_CDN_REALIP_HEADER:-X-Forwarded-For}"
         fi
-        _wiz_read WL_CDN_DOMAIN "Клиентский домен CDN-фронта (CNAME или тех. домен CDN)" "${WL_CDN_DOMAIN:-$MAIN_DOMAIN}"
+        _wiz_read WL_CDN_DOMAIN "$(msg 'Клиентский домен CDN-фронта (CNAME или тех. домен CDN)' 'Client-facing CDN domain (CNAME or CDN default domain)')" "${WL_CDN_DOMAIN:-$MAIN_DOMAIN}"
         WL_CDN_DOMAIN="${WL_CDN_DOMAIN#https://}"; WL_CDN_DOMAIN="${WL_CDN_DOMAIN#http://}"; WL_CDN_DOMAIN="${WL_CDN_DOMAIN%%/*}"
-        _wiz_read WL_CDN_SNI "SNI CDN-фронта" "${WL_CDN_SNI:-$WL_CDN_DOMAIN}"
+        _wiz_read WL_CDN_SNI "$(msg 'SNI CDN-фронта' 'CDN TLS SNI')" "${WL_CDN_SNI:-$WL_CDN_DOMAIN}"
         WL_CDN_HOST_HEADER="$WL_CDN_DOMAIN"
-        _wiz_yn "Открыть зеркало подписок через CDN (обновление подписок в режиме БС)?" "${WL_CDN_PROXY_SUB:-y}" \
+        _wiz_yn "$(msg 'Открыть зеркало подписок через CDN (обновление подписок в режиме БС)?' 'Expose subscription mirror via CDN (refresh subs behind whitelists)?')" "${WL_CDN_PROXY_SUB:-y}" \
             && WL_CDN_PROXY_SUB="true" || WL_CDN_PROXY_SUB="false"
-        echo "  Кому выдавать отдельное подключение 'Обход БС · CDN' в подписке?"
-        echo "    1) Всем пользователям (в Default-Squad, рядом с обычными XHTTP и Hy2) [по умолчанию]"
-        echo "    2) Выборочно (отдельный сквад Whitelist-Bypass — экономит платный трафик RU CDN)"
+        if is_en; then
+            echo "  Who should receive the separate CDN bypass connection in their subscription?"
+            echo "    1) All users (Default-Squad, alongside normal XHTTP & Hy2) [default]"
+            echo "    2) Selected users only (separate 'Whitelist-Bypass' squad — saves paid CDN GBs)"
+        else
+            echo "  Кому выдавать отдельное подключение 'Обход БС · CDN' в подписке?"
+            echo "    1) Всем пользователям (в Default-Squad, рядом с обычными XHTTP и Hy2) [по умолчанию]"
+            echo "    2) Выборочно (отдельный сквад Whitelist-Bypass — экономит платный трафик RU CDN)"
+        fi
         local sq_ch=""
-        _wiz_read sq_ch "Выбор [1-2]" "$([[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && echo 2 || echo 1)"
+        _wiz_read sq_ch "$(msg 'Выбор [1-2]' 'Choice [1-2]')" "$([[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && echo 2 || echo 1)"
         [[ "$sq_ch" == "2" ]] && WL_SUB_SEPARATE_SQUAD="true" || WL_SUB_SEPARATE_SQUAD="false"
-        if _wiz_yn "Включить секретный Origin-Verify заголовок (прямые запросы мимо CDN → 404)?" "$([[ -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo y || echo n)"; then
+        if _wiz_yn "$(msg 'Включить секретный Origin-Verify заголовок (прямые запросы мимо CDN → 404)?' 'Enable secret Origin-Verify header (direct requests bypassing CDN → 404)?')" "$([[ -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo y || echo n)"; then
             [[ -z "${WL_CDN_ORIGIN_HEADER:-}" ]] && WL_CDN_ORIGIN_HEADER="X-Edge-$(gen_hex 2)"
             [[ -z "${WL_CDN_ORIGIN_SECRET:-}" ]] && WL_CDN_ORIGIN_SECRET="$(gen_alnum 28)"
         else
             WL_CDN_ORIGIN_HEADER=""
             WL_CDN_ORIGIN_SECRET=""
         fi
-        _wiz_read WL_DOWNLOAD_DOMAIN "Асимметричный split downloadSettings домен (напр. 2-й CDN; Enter — не разделять)" "${WL_DOWNLOAD_DOMAIN:-}"
-        log_info "После установки готовая шпаргалка для ЛК ${WL_CDN_PROVIDER} (Origin, TTL=0, заголовки) сохранится в /etc/easy-remna/cdn-guide-*.txt."
-        log_info "Добавить резервный 2-й CDN (напр. Yandex/EdgeCenter) можно командой: sudo easy-remna whitelist cdn-add"
+        _wiz_read WL_DOWNLOAD_DOMAIN "$(msg 'Асимметричный split downloadSettings домен (напр. 2-й CDN; Enter — не разделять)' 'Asymmetric split downloadSettings domain (e.g. 2nd CDN; Enter — none)')" "${WL_DOWNLOAD_DOMAIN:-}"
+        log_info "$(msg \
+            "После установки готовая шпаргалка для ЛК ${WL_CDN_PROVIDER} (Origin, TTL=0, заголовки) сохранится в /etc/easy-remna/cdn-guide-*.txt." \
+            "After install, a ready CDN dashboard guide for ${WL_CDN_PROVIDER} (Origin, TTL=0, headers) will be saved to /etc/easy-remna/cdn-guide-*.txt.")"
+        log_info "$(msg \
+            'Добавить резервный 2-й CDN (напр. Yandex/EdgeCenter) можно командой: sudo easy-remna whitelist cdn-add' \
+            'Add a backup 2nd CDN anytime with: sudo easy-remna whitelist cdn-add')"
     fi
 
     if [[ "$WIZ_PROFILE" == "full" && "$WL_MODE" != "off" ]]; then
@@ -559,39 +610,41 @@ _wiz_step_7_cascade() {
 
 _wiz_step_8_decoy() {
     local count="${#DECOY_THEMES[@]}"
-    _wiz_header "Шаг 8" "Многостраничный сайт-заглушка (HTTPS + HTTP/3)" \
-        "Отдаётся всем без авторизации (6 страниц + 404/429/503, 0 внешних CDN, ${count} готовых + procedural)."
-    echo "  0) random          — Случайный выбор из ${count} готовых тем [по умолчанию]"
+    _wiz_header "$(msg 'Шаг 8' 'Step 8')" \
+        "$(msg 'Многостраничный сайт-заглушка (HTTPS + HTTP/3)' 'Multi-page decoy website (HTTPS + HTTP/3)')" \
+        "$(msg "Отдаётся всем без авторизации (6 страниц + 404/429/503, 0 внешних CDN, ${count} готовых + procedural)." "Served without auth (6 pages + 404/429/503, 0 external CDNs, ${count} themes + procedural).")"
+    echo "  0) random          — $(msg "Случайный выбор из ${count} готовых тем [по умолчанию]" "Random pick from ${count} built-in themes [default]")"
     decoy_list_themes | tail -n +2
     local dc=""
-    _wiz_read dc "Выберите p (процедурный), 0 (random), номер [1-${count}] или ID темы" "0"
+    _wiz_read dc "$(msg "Выберите p (процедурный), 0 (random), номер [1-${count}] или ID темы" "Choose p (procedural), 0 (random), number [1-${count}], or theme ID")" "0"
     if [[ -z "$dc" || "$dc" == "0" || "$dc" == "random" ]]; then
         DECOY_THEME="random"
     elif [[ "$dc" == "p" || "$dc" == "P" || "$dc" == "procedural" || "$dc" == "proc" ]]; then
         DECOY_THEME="procedural"
         DECOY_SEED="$(gen_hex 6)"
-        log_ok "Выбрана процедурная генерация (seed=${DECOY_SEED})."
+        log_ok "$(msg "Выбрана процедурная генерация (seed=${DECOY_SEED})." "Procedural generation selected (seed=${DECOY_SEED}).")"
     elif [[ "$dc" =~ ^[0-9]+$ ]] && (( dc >= 1 && dc <= count )); then
         DECOY_THEME="${DECOY_THEMES[$((dc - 1))]}"
     elif decoy_resolve_theme "$dc" >/dev/null 2>&1; then
         DECOY_THEME="$dc"
     else
-        log_warn "Неизвестная тема '${dc}', выбрано random."
+        log_warn "$(msg "Неизвестная тема '${dc}', выбрано random." "Unknown theme '${dc}', falling back to random.")"
         DECOY_THEME="random"
     fi
-    echo "  Язык сайта: 1) en (естественнее для зарубежных VPS) [по умолчанию]  2) ru"
+    echo "  $(msg 'Язык сайта: 1) en (естественнее для зарубежных VPS) [по умолчанию]  2) ru' 'Decoy site language: 1) en (recommended for foreign VPS) [default]  2) ru')"
     local dl=""
-    _wiz_read dl "Язык [1-2]" "1"
+    _wiz_read dl "$(msg 'Язык [1-2]' 'Language [1-2]')" "1"
     [[ "$dl" == "2" || "$dl" == "ru" ]] && DECOY_LANG="ru" || DECOY_LANG="en"
 }
 
 _wiz_step_9_ops() {
-    _wiz_header "Шаг 9" "Автоматизация, защита, бэкапы и Telegram" \
-        "Все тяжёлые задачи работают сами по systemd timers."
+    _wiz_header "$(msg 'Шаг 9' 'Step 9')" \
+        "$(msg 'Автоматизация, защита, бэкапы и Telegram' 'Automation, security, backups & Telegram')" \
+        "$(msg 'Все тяжёлые задачи работают сами по systemd timers.' 'All recurring tasks run automatically via systemd timers.')"
 
     # В быстром режиме спрашиваем только про SSH IP whitelist (если найден) и Telegram
     if [[ -n "${WIZ_ADMIN_SSH_IP:-}" ]]; then
-        if _wiz_yn "Добавить ваш текущий IP (${WIZ_ADMIN_SSH_IP}) в белый список fail2ban?" "y"; then
+        if _wiz_yn "$(msg "Добавить ваш текущий IP (${WIZ_ADMIN_SSH_IP}) в белый список fail2ban?" "Add your current IP (${WIZ_ADMIN_SSH_IP}) to fail2ban whitelist?")" "y"; then
             if ! grep -qwF "$WIZ_ADMIN_SSH_IP" <<< "${F2B_IGNORE_IPS:-}"; then
                 F2B_IGNORE_IPS="${F2B_IGNORE_IPS:+${F2B_IGNORE_IPS} }${WIZ_ADMIN_SSH_IP}"
             fi
@@ -616,7 +669,7 @@ _wiz_step_9_ops() {
         fi
     fi
 
-    if _wiz_yn "Подключить Telegram-бота (отчёты об обновлениях и отправка бэкапов)?" "n"; then
+    if _wiz_yn "$(msg 'Подключить Telegram-бота (отчёты об обновлениях и отправка бэкапов)?' 'Connect a Telegram bot (update reports & backup uploads)?')" "n"; then
         _wiz_read TG_BOT_TOKEN "Telegram Bot Token" "${TG_BOT_TOKEN:-}" "true"
         _wiz_read TG_CHAT_ID "Telegram Chat ID" "${TG_CHAT_ID:-}"
     fi
@@ -647,9 +700,13 @@ _wiz_print_summary() {
     [[ "$resolved_theme" == "random" ]] && resolved_theme="random (выберется при старте)"
     printf '\n'
     printf '%b╔══════════════════════════════════════════════════════════════════════╗%b\n' "${C_BOLD}${C_GREEN}" "$C_RESET"
-    printf '%b║             ПРОВЕРКА КОНФИГУРАЦИИ ПЕРЕД АВТОУСТАНОВКОЙ              ║%b\n' "${C_BOLD}${C_GREEN}" "$C_RESET"
+    if is_en; then
+        printf '%b║             REVIEW CONFIGURATION BEFORE AUTO-INSTALL                ║%b\n' "${C_BOLD}${C_GREEN}" "$C_RESET"
+    else
+        printf '%b║             ПРОВЕРКА КОНФИГУРАЦИИ ПЕРЕД АВТОУСТАНОВКОЙ              ║%b\n' "${C_BOLD}${C_GREEN}" "$C_RESET"
+    fi
     printf '%b╚══════════════════════════════════════════════════════════════════════╝%b\n' "${C_BOLD}${C_GREEN}" "$C_RESET"
-    printf '  1. Роль сервера:         %b%s%b\n' "$C_BOLD" "$ROLE" "$C_RESET"
+    printf '  %s %b%s%b (%s: %s)\n' "$(msg '1. Роль сервера:        ' '1. Server role:         ')" "$C_BOLD" "$ROLE" "$C_RESET" "$(msg 'язык' 'lang')" "${UI_LANG:-ru}"
     printf '  2. Основной домен:       %s (www=%s)\n' "$MAIN_DOMAIN" "$INCLUDE_WWW"
     if [[ "$ROLE" == "single" || "$ROLE" == "panel" ]]; then
         printf '     Домен панели:         %s %s\n' "$PANEL_DOMAIN" "$([[ "$SINGLE_DOMAIN_MODE" == "true" ]] && echo '(один домен)' || echo '(рандомизирован/выделен)')"
@@ -705,6 +762,7 @@ _wiz_export_env_file() {
     tmp="$(mktemp)"
     chmod 600 "$tmp"
     local keys=(
+        UI_LANG
         ROLE MAIN_DOMAIN INCLUDE_WWW PANEL_DOMAIN SUB_DOMAIN SINGLE_DOMAIN_MODE
         LE_EMAIL SSL_METHOD CF_API_TOKEN
         ADMIN_USER ADMIN_PASSWORD REMNA_TOKEN_NAME
@@ -784,8 +842,9 @@ _wiz_execute_unattended() {
     [[ -n "$WIZ_IMPORT_FILE" && -n "$WIZ_IMPORT_TYPE" ]] && WIZ_TOTAL_STEPS=$((WIZ_TOTAL_STEPS + 1))
 
     printf '\n%b════════════════════════════════════════════════════════════════════════%b\n' "${C_BOLD}${C_MAGENTA}" "$C_RESET"
-    printf '%b  Всё собрано! Можно откинуться на спинку кресла — настраиваю сервер...%b\n' "${C_BOLD}${C_MAGENTA}" "$C_RESET"
-    printf '%b  Подробный лог: %s%b\n' "$C_DIM" "$EASY_REMNA_LOG" "$C_RESET"
+    printf '%b  %s%b\n' "${C_BOLD}${C_MAGENTA}" \
+        "$(msg 'Всё собрано! Можно откинуться на спинку кресла — настраиваю сервер...' 'All set! Sit back and relax — configuring your server...')" "$C_RESET"
+    printf '%b  %s: %s%b\n' "$C_DIM" "$(msg 'Подробный лог' 'Detailed log')" "$EASY_REMNA_LOG" "$C_RESET"
     printf '%b════════════════════════════════════════════════════════════════════════%b\n' "${C_BOLD}${C_MAGENTA}" "$C_RESET"
 
     # Сохраняем IP удалённой панели для распределённой ноды, если задан
@@ -827,9 +886,10 @@ _wiz_execute_unattended() {
 
     printf '\n'
     cat "$EASY_REMNA_CREDS"
-    printf '\n%b✅ ВСЁ ГОТОВО за %d мин %d сек!%b\n' "${C_BOLD}${C_GREEN}" "$mins" "$secs" "$C_RESET"
-    printf '   Сводка доступов: %b%s%b (chmod 600)\n' "$C_CYAN" "$EASY_REMNA_CREDS" "$C_RESET"
-    printf '   Управление:      %bsudo easy-remna%b\n\n' "$C_CYAN" "$C_RESET"
+    printf '\n%b✅ %s%b\n' "${C_BOLD}${C_GREEN}" \
+        "$(msg "ВСЁ ГОТОВО за ${mins} мин ${secs} сек!" "ALL DONE in ${mins}m ${secs}s!")" "$C_RESET"
+    printf '   %s %b%s%b (chmod 600)\n' "$(msg 'Сводка доступов:' 'Credentials:    ')" "$C_CYAN" "$EASY_REMNA_CREDS" "$C_RESET"
+    printf '   %s %bsudo easy-remna%b\n\n' "$(msg 'Управление:     ' 'Manage:         ')" "$C_CYAN" "$C_RESET"
 
     send_telegram_msg "✅ <b>easy-remna</b>: сервер <code>${MAIN_DOMAIN}</code> (${ROLE}) успешно настроен за ${mins}м ${secs}с. Заглушка: <code>${DECOY_THEME}</code>. Доступы в <code>${EASY_REMNA_CREDS}</code>."
 }
@@ -931,15 +991,26 @@ cmd_wizard() {
     fi
 
     if [[ -n "$input_conf" ]]; then
-        [[ -f "$input_conf" ]] || die "Файл конфига не найден: ${input_conf}"
+        [[ -f "$input_conf" ]] || die "$(msg "Файл конфига не найден: ${input_conf}" "Config file not found: ${input_conf}")"
         load_config "$input_conf"
     elif [[ -f "$EASY_REMNA_CONF" ]]; then
         load_config "$EASY_REMNA_CONF"
     fi
 
     print_banner
-    printf '%b  Мастер автоматической настройки — ответьте на вопросы и откиньтесь на спинку кресла!%b\n\n' \
-        "${C_BOLD}" "$C_RESET"
+    # Спрашиваем язык интерфейса (RU / EN), если ещё не задан через --lang / env / config.env
+    if [[ "${UI_LANG_EXPLICIT:-false}" != "true" && -z "${UI_LANG:-}" ]]; then
+        i18n_select_lang
+        printf '\n'
+    else
+        UI_LANG="${UI_LANG:-ru}"
+        export UI_LANG
+    fi
+
+    printf '%b  %s%b\n\n' \
+        "${C_BOLD}" \
+        "$(msg 'Мастер автоматической настройки — ответьте на вопросы и откиньтесь на спинку кресла!' 'Auto-setup wizard — answer a few questions, then sit back and relax!')" \
+        "$C_RESET"
 
     # Быстрое автоопределение окружения
     WIZ_PUB_IP=""
@@ -969,16 +1040,25 @@ cmd_wizard() {
         WIZ_ADMIN_SSH_IP="${SSH_CONNECTION%% *}"
     fi
 
-    printf '  %bОкружение:%b IP=%s | Страна=%s | ASN=%s | SSH порт=%s%s\n\n' \
-        "$C_DIM" "$C_RESET" \
-        "${WIZ_PUB_IP:-—}" "${WIZ_DETECTED_CC:-—}" "${WIZ_DETECTED_ORG:-—}" "$WIZ_ACTIVE_SSH" \
-        "${WIZ_ADMIN_SSH_IP:+ | Ваш IP=${WIZ_ADMIN_SSH_IP}}"
-
-    echo "Выберите режим мастера:"
-    echo "  1) Быстрый (рекомендуется) — 4–5 главных вопросов, остальное рандомизируется и ставится оптимально"
-    echo "  2) Подробный               — все 9 шагов (транспорты, порты, пороги, бэкапы AES-256, импорт клиентов)"
+    if is_en; then
+        printf '  %bEnvironment:%b IP=%s | Country=%s | ASN=%s | SSH port=%s%s\n\n' \
+            "$C_DIM" "$C_RESET" \
+            "${WIZ_PUB_IP:-—}" "${WIZ_DETECTED_CC:-—}" "${WIZ_DETECTED_ORG:-—}" "$WIZ_ACTIVE_SSH" \
+            "${WIZ_ADMIN_SSH_IP:+ | Your IP=${WIZ_ADMIN_SSH_IP}}"
+        echo "Choose wizard mode:"
+        echo "  1) Quick (recommended) — 4–5 key questions, everything else is auto-randomized optimally"
+        echo "  2) Full                — all 9 steps (transports, ports, fail2ban, AES-256 backups, migration)"
+    else
+        printf '  %bОкружение:%b IP=%s | Страна=%s | ASN=%s | SSH порт=%s%s\n\n' \
+            "$C_DIM" "$C_RESET" \
+            "${WIZ_PUB_IP:-—}" "${WIZ_DETECTED_CC:-—}" "${WIZ_DETECTED_ORG:-—}" "$WIZ_ACTIVE_SSH" \
+            "${WIZ_ADMIN_SSH_IP:+ | Ваш IP=${WIZ_ADMIN_SSH_IP}}"
+        echo "Выберите режим мастера:"
+        echo "  1) Быстрый (рекомендуется) — 4–5 главных вопросов, остальное рандомизируется и ставится оптимально"
+        echo "  2) Подробный               — все 9 шагов (транспорты, порты, пороги, бэкапы AES-256, импорт клиентов)"
+    fi
     local mode_ch=""
-    _wiz_read mode_ch "Режим [1-2]" "1"
+    _wiz_read mode_ch "$(msg 'Режим [1-2]' 'Mode [1-2]')" "1"
     [[ "$mode_ch" == "2" ]] && WIZ_PROFILE="full" || WIZ_PROFILE="quick"
 
     # Последовательный опрос
@@ -1001,13 +1081,20 @@ cmd_wizard() {
     while true; do
         _wiz_print_summary
         if [[ -n "$save_only_path" ]]; then
-            printf '  [y/Enter] Сохранить в %s   [1-9] Изменить шаг   [n] Отмена\n' "$save_only_path"
+            printf '  %s\n' "$(msg \
+                "[y/Enter] Сохранить в ${save_only_path}   [1-9] Изменить шаг   [n] Отмена" \
+                "[y/Enter] Save to ${save_only_path}   [1-9] Edit step   [n] Cancel")"
         else
-            printf '  [y/Enter] %bЗапустить установку!%b   [1-9] Изменить шаг   [s] Сохранить в .env   [n] Отмена\n' \
-                "${C_BOLD}${C_GREEN}" "$C_RESET"
+            if is_en; then
+                printf '  [y/Enter] %bStart installation!%b   [1-9] Edit step   [s] Save .env   [n] Cancel\n' \
+                    "${C_BOLD}${C_GREEN}" "$C_RESET"
+            else
+                printf '  [y/Enter] %bЗапустить установку!%b   [1-9] Изменить шаг   [s] Сохранить в .env   [n] Отмена\n' \
+                    "${C_BOLD}${C_GREEN}" "$C_RESET"
+            fi
         fi
         local act=""
-        _wiz_read act "Действие" "y"
+        _wiz_read act "$(msg 'Действие' 'Action')" "y"
         act="$(_wiz_lower "$act")"
         case "$act" in
             y|yes|д|да|"")
@@ -1099,6 +1186,7 @@ _wiz_import_unmanaged_defaults() {
 _wiz_snapshot_vars() {
     local dst_file="$1"
     local tracked=(
+        UI_LANG
         MAIN_DOMAIN INCLUDE_WWW PANEL_DOMAIN SUB_DOMAIN SINGLE_DOMAIN_MODE
         LE_EMAIL SSL_METHOD CF_API_TOKEN
         PANEL_COOKIE_GATE PANEL_COOKIE_NAME PANEL_SECRET_PARAM PANEL_SECRET_KEY
@@ -1243,12 +1331,16 @@ _wiz_reconf_apply_xray() {
 
 _wiz_show_live_card() {
     printf '%b╔══════════════════════════════════════════════════════════════════════╗%b\n' "${C_BOLD}${C_CYAN}" "$C_RESET"
-    printf '%b║                   ТЕКУЩАЯ КОНФИГУРАЦИЯ СЕРВЕРА                      ║%b\n' "${C_BOLD}${C_CYAN}" "$C_RESET"
+    if is_en; then
+        printf '%b║                   CURRENT SERVER CONFIGURATION                      ║%b\n' "${C_BOLD}${C_CYAN}" "$C_RESET"
+    else
+        printf '%b║                   ТЕКУЩАЯ КОНФИГУРАЦИЯ СЕРВЕРА                      ║%b\n' "${C_BOLD}${C_CYAN}" "$C_RESET"
+    fi
     printf '%b╚══════════════════════════════════════════════════════════════════════╝%b\n' "${C_BOLD}${C_CYAN}" "$C_RESET"
-    printf '  Роль: %b%s%b | Домен: %b%s%b | Заглушка: %b%s (%s)%b\n' \
-        "$C_BOLD" "${ROLE:-single}" "$C_RESET" \
-        "$C_GREEN" "${MAIN_DOMAIN:-—}" "$C_RESET" \
-        "$C_MAGENTA" "${DECOY_THEME:-—}" "${DECOY_LANG:-en}" "$C_RESET"
+    printf '  %s: %b%s%b | %s: %b%s%b | %s: %b%s (%s)%b | UI: %s\n' \
+        "$(msg 'Роль' 'Role')" "$C_BOLD" "${ROLE:-single}" "$C_RESET" \
+        "$(msg 'Домен' 'Domain')" "$C_GREEN" "${MAIN_DOMAIN:-—}" "$C_RESET" \
+        "$(msg 'Заглушка' 'Decoy')" "$C_MAGENTA" "${DECOY_THEME:-—}" "${DECOY_LANG:-en}" "$C_RESET" "${UI_LANG:-ru}"
     if [[ "${ROLE:-single}" == "single" || "${ROLE:-single}" == "panel" ]]; then
         printf '  Панель: %s (cookie-gate=%s) | Подписки: %s%s\n' \
             "${PANEL_DOMAIN:-—}" "${PANEL_COOKIE_GATE:-true}" \
@@ -1333,30 +1425,51 @@ cmd_reconfigure() {
     print_banner
     _wiz_show_live_card
 
-    printf '%bИнтерактивная донастройка%b — БД, пользователи и неизменённые секреты сохраняются.\n' "$C_BOLD" "$C_RESET"
-    printf '%bУкажите номера нужных разделов через пробел (например: 5 7 9), или all / 0 (назад):%b\n\n' "$C_DIM" "$C_RESET"
-
-    printf '   1) Домены и адреса      [%s | панель: %s | подписки: %s%s]\n' \
-        "${MAIN_DOMAIN:-—}" "${PANEL_DOMAIN:-—}" "${SUB_DOMAIN:-—}" "${SUB_PREFIX:+/${SUB_PREFIX}}"
-    printf '   2) SSL Let'\''s Encrypt    [%s | %s]\n' "${SSL_METHOD:-http01}" "${LE_EMAIL:-—}"
-    printf '   3) Безопасность панели  [cookie-gate=%s | ротация секретов/ссылок]\n' "${PANEL_COOKIE_GATE:-true}"
-    printf '   4) Транспорты и роутинг [XHTTP=%s (%s) | Hy2=%s | RU block=%s]\n' \
-        "${ENABLE_XHTTP:-true}" "${XHTTP_MODE:-auto}" "${ENABLE_HYSTERIA2:-true}" "${BLOCK_RU_ON_SERVER:-true}"
-    printf '   5) Обход БС / DPI       [%s%s]\n' \
-        "${WL_MODE:-off}" "$([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && echo ", CDN=${WL_CDN_DOMAIN}" || echo '')"
-    printf '   6) Каскад (Entry→Exit)  [%s]\n' "${CASCADE_ENABLED:-false}"
-    printf '   7) Сайт-заглушка        [%s (%s)]\n' "${DECOY_THEME:-—}" "${DECOY_LANG:-en}"
-    printf '   8) Фаервол и fail2ban   [SSH=%s | пороги %s/%s/%s | whitelist]\n' \
-        "${SSH_PORT:-22}" "${F2B_404_MAXRETRY:-15}" "${F2B_429_MAXRETRY:-8}" "${F2B_503_MAXRETRY:-5}"
-    printf '   9) Обновления и бэкапы  [upd=%s | bkp=%s (%sд) | TG=%s]\n' \
-        "${AUTO_UPDATE_ENABLED:-true}" "${BACKUP_ENABLED:-true}" "${BACKUP_RETENTION_DAYS:-14}" \
-        "$([[ -n "${TG_BOT_TOKEN:-}" ]] && echo 'да' || echo 'нет')"
-    printf '  10) Редиректы Nginx      [добавить / удалить короткие ссылки]\n'
-    printf '  11) Импорт клиентов      [Remnawave JSON / 3x-ui / Marzban]\n'
-    printf '   0) Отмена / назад\n\n'
+    if is_en; then
+        printf '%bInteractive Reconfigure%b — database, users, and untouched secrets are preserved.\n' "$C_BOLD" "$C_RESET"
+        printf '%bEnter section numbers separated by spaces (e.g. 5 7 9), or all / 0 (back):%b\n\n' "$C_DIM" "$C_RESET"
+        printf '   1) Domains & URLs       [%s | panel: %s | sub: %s%s]\n' \
+            "${MAIN_DOMAIN:-—}" "${PANEL_DOMAIN:-—}" "${SUB_DOMAIN:-—}" "${SUB_PREFIX:+/${SUB_PREFIX}}"
+        printf '   2) SSL Let'\''s Encrypt    [%s | %s]\n' "${SSL_METHOD:-http01}" "${LE_EMAIL:-—}"
+        printf '   3) Panel security       [cookie-gate=%s | rotate secrets/links]\n' "${PANEL_COOKIE_GATE:-true}"
+        printf '   4) Transports & routing [XHTTP=%s (%s) | Hy2=%s | RU block=%s]\n' \
+            "${ENABLE_XHTTP:-true}" "${XHTTP_MODE:-auto}" "${ENABLE_HYSTERIA2:-true}" "${BLOCK_RU_ON_SERVER:-true}"
+        printf '   5) Whitelist / DPI      [%s%s]\n' \
+            "${WL_MODE:-off}" "$([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && echo ", CDN=${WL_CDN_DOMAIN}" || echo '')"
+        printf '   6) Cascade (Entry→Exit) [%s]\n' "${CASCADE_ENABLED:-false}"
+        printf '   7) Decoy website        [%s (%s)]\n' "${DECOY_THEME:-—}" "${DECOY_LANG:-en}"
+        printf '   8) Firewall & fail2ban  [SSH=%s | limits %s/%s/%s | whitelist]\n' \
+            "${SSH_PORT:-22}" "${F2B_404_MAXRETRY:-15}" "${F2B_429_MAXRETRY:-8}" "${F2B_503_MAXRETRY:-5}"
+        printf '   9) Updates & backups    [upd=%s | bkp=%s (%sd) | TG=%s]\n' \
+            "${AUTO_UPDATE_ENABLED:-true}" "${BACKUP_ENABLED:-true}" "${BACKUP_RETENTION_DAYS:-14}" \
+            "$([[ -n "${TG_BOT_TOKEN:-}" ]] && echo 'yes' || echo 'no')"
+        printf '  10) Nginx redirects      [add / remove short links]\n'
+    else
+        printf '%bИнтерактивная донастройка%b — БД, пользователи и неизменённые секреты сохраняются.\n' "$C_BOLD" "$C_RESET"
+        printf '%bУкажите номера нужных разделов через пробел (например: 5 7 9), или all / 0 (назад):%b\n\n' "$C_DIM" "$C_RESET"
+        printf '   1) Домены и адреса      [%s | панель: %s | подписки: %s%s]\n' \
+            "${MAIN_DOMAIN:-—}" "${PANEL_DOMAIN:-—}" "${SUB_DOMAIN:-—}" "${SUB_PREFIX:+/${SUB_PREFIX}}"
+        printf '   2) SSL Let'\''s Encrypt    [%s | %s]\n' "${SSL_METHOD:-http01}" "${LE_EMAIL:-—}"
+        printf '   3) Безопасность панели  [cookie-gate=%s | ротация секретов/ссылок]\n' "${PANEL_COOKIE_GATE:-true}"
+        printf '   4) Транспорты и роутинг [XHTTP=%s (%s) | Hy2=%s | RU block=%s]\n' \
+            "${ENABLE_XHTTP:-true}" "${XHTTP_MODE:-auto}" "${ENABLE_HYSTERIA2:-true}" "${BLOCK_RU_ON_SERVER:-true}"
+        printf '   5) Обход БС / DPI       [%s%s]\n' \
+            "${WL_MODE:-off}" "$([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && echo ", CDN=${WL_CDN_DOMAIN}" || echo '')"
+        printf '   6) Каскад (Entry→Exit)  [%s]\n' "${CASCADE_ENABLED:-false}"
+        printf '   7) Сайт-заглушка        [%s (%s)]\n' "${DECOY_THEME:-—}" "${DECOY_LANG:-en}"
+        printf '   8) Фаервол и fail2ban   [SSH=%s | пороги %s/%s/%s | whitelist]\n' \
+            "${SSH_PORT:-22}" "${F2B_404_MAXRETRY:-15}" "${F2B_429_MAXRETRY:-8}" "${F2B_503_MAXRETRY:-5}"
+        printf '   9) Обновления и бэкапы  [upd=%s | bkp=%s (%sд) | TG=%s]\n' \
+            "${AUTO_UPDATE_ENABLED:-true}" "${BACKUP_ENABLED:-true}" "${BACKUP_RETENTION_DAYS:-14}" \
+            "$([[ -n "${TG_BOT_TOKEN:-}" ]] && echo 'да' || echo 'нет')"
+        printf '  10) Редиректы Nginx      [добавить / удалить короткие ссылки]\n'
+    fi
+    printf '  11) %s\n' "$(msg 'Импорт клиентов      [Remnawave JSON / 3x-ui / Marzban]' 'Client migration     [Remnawave JSON / 3X-UI / Marzban]')"
+    printf '  12) %s [%s]\n' "$(msg 'Язык интерфейса      ' 'Interface language   ')" "${UI_LANG:-ru}"
+    printf '   0) %s\n\n' "$(msg 'Отмена / назад' 'Cancel / back')"
 
     local selection=""
-    _wiz_read selection "Что донастроить? (напр. 5 7)" ""
+    _wiz_read selection "$(msg 'Что донастроить? (напр. 5 7)' 'Sections to reconfigure (e.g. 5 7)')" ""
     selection="$(_wiz_lower "${selection//,/ }")"
     [[ -z "$selection" || "$selection" == "0" || "$selection" == "q" ]] && {
         log_info "Донастройка отменена."
@@ -1548,9 +1661,12 @@ cmd_reconfigure() {
                 if [[ -n "$WIZ_IMPORT_FILE" && -f "$WIZ_IMPORT_FILE" ]]; then
                     dirty_import="true"
                 else
-                    log_warn "Файл '${WIZ_IMPORT_FILE}' не найден — пропущено."
+                    log_warn "$(msg "Файл '${WIZ_IMPORT_FILE}' не найден — пропущено." "File '${WIZ_IMPORT_FILE}' not found — skipped.")"
                     WIZ_IMPORT_TYPE=""; WIZ_IMPORT_FILE=""
                 fi
+                ;;
+            12)
+                i18n_select_lang
                 ;;
             *)
                 log_warn "Неизвестный номер раздела: '${tok}' — пропущено."

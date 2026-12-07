@@ -1,4 +1,11 @@
 <p align="center">
+  <strong>🇷🇺 Русский</strong> ·
+  <a href="README.en.md">🇬🇧 English</a> ·
+  <a href="README.fa.md">🇮🇷 فارسی</a> ·
+  <a href="README.zh-CN.md">🇨🇳 简体中文</a>
+</p>
+
+<p align="center">
   <img src="docs/images/banner.svg" alt="easy-remna — Remnawave v3+ Auto-Installer" width="100%">
 </p>
 
@@ -36,6 +43,10 @@ curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh 
 ```bash
 # Сразу открыть донастройку
 curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo bash -s -- reconfigure
+
+# Запустить сразу на английском (поддерживаются ru / en; на чистом сервере спрашивается автоматически)
+curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo bash -s -- --lang en
+# (или: ... | sudo EASY_REMNA_LANG=en bash; переключить позже: sudo easy-remna lang en|ru)
 
 # Полностью автоматическая установка по готовому .env
 curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo bash -s -- install --non-interactive --config ./my.env
@@ -346,6 +357,7 @@ easy-remna/
 │   └── config.example.env       # Пример .env для --non-interactive установки
 ├── lib/
 │   ├── common.sh                # Утилиты, логирование, генераторы рандомизации
+│   ├── i18n.sh                  # Выбор языка CLI / мастера (Русский / English)
 │   ├── wizard.sh                # Пошаговый мастер (wizard) и донастройка (reconfigure)
 │   ├── remnawave.sh             # Panel (v3+), Subscription Page, Remnanode, geodata
 │   ├── nginx.sh                 # HTTPS + HTTP/3, XHTTP, cookie-gate, редиректы, Real-IP

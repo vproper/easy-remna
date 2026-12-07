@@ -300,9 +300,25 @@ def render_guide(
 # ---------------------------------------------------------------------------
 
 def cmd_list_providers(args: argparse.Namespace) -> None:
+    import os
     items = load_catalog_list(Path(args.catalog))
     if args.json:
         print(json.dumps(items, indent=2, ensure_ascii=False))
+        return
+    lang = (args.lang or os.environ.get("UI_LANG", "ru")).lower()
+    if lang == "en":
+        tier_en = {
+            "high": "High (RU cloud / whitelist)",
+            "medium": "Medium (global CDN)",
+            "custom": "Depends on your proxy/CDN",
+        }
+        print("Supported CDN presets (single-VPS whitelist bypass, XHTTP packet-up):")
+        print(f"  {'#':>2}  {'ID':<11} {'Provider':<27} {'Region':<6} {'Whitelist suitability'}")
+        print("  " + "-" * 78)
+        for i, p in enumerate(items, 1):
+            tl = tier_en.get(p.get("ru_whitelist_tier", ""), p.get("tier_label", ""))
+            print(f"  {i:>2}) {p['id']:<11} {p['name']:<27} {p['region']:<6} {tl}")
+        print("\nNote: requires your own CDN account + a TTL=0 (no-cache) rule for the XHTTP path.")
         return
     print("Поддерживаемые CDN-пресеты (обход БС с одного зарубежного VPS, XHTTP packet-up):")
     print(f"  {'#':>2}  {'ID':<11} {'Провайдер':<27} {'Регион':<6} {'Пригодность для БС'}")
@@ -551,6 +567,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     pl = sub.add_parser("list-providers")
     pl.add_argument("--json", action="store_true")
+    pl.add_argument("--lang", default="")
     pl.set_defaults(func=cmd_list_providers)
 
     pg = sub.add_parser("get-preset")

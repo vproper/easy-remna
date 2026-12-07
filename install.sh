@@ -23,24 +23,34 @@ INSTALL_DIR="${EASY_REMNA_DIR:-/opt/easy-remna}"
 BIN_LINK="${EASY_REMNA_BIN:-/usr/local/bin/easy-remna}"
 LOCAL_ARCHIVE="${EASY_REMNA_LOCAL_ARCHIVE:-}"
 UPDATE_ONLY="false"
+UI_LANG="${EASY_REMNA_LANG:-${UI_LANG:-}}"
 
 PASSTHROUGH_ARGS=()
 while (( $# > 0 )); do
     case "$1" in
-        --repo)        REPO="$2"; shift 2 ;;
+        --repo)         REPO="$2"; shift 2 ;;
         --ref|--branch) REF="$2"; shift 2 ;;
-        --dir)         INSTALL_DIR="$2"; shift 2 ;;
-        --update-only) UPDATE_ONLY="true"; shift ;;
-        *)             PASSTHROUGH_ARGS+=("$1"); shift ;;
+        --dir)          INSTALL_DIR="$2"; shift 2 ;;
+        --update-only)  UPDATE_ONLY="true"; shift ;;
+        --lang|-l)      UI_LANG="$2"; PASSTHROUGH_ARGS+=("--lang" "$2"); shift 2 ;;
+        *)              PASSTHROUGH_ARGS+=("$1"); shift ;;
     esac
 done
+
+_is_en() {
+    case "$(printf '%s' "${UI_LANG:-}" | tr '[:upper:]' '[:lower:]')" in
+        en|eng|english|en_us|en_gb) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+_t() { _is_en && printf '%s' "$2" || printf '%s' "$1"; }
 
 _info() { printf '\033[0;36m[INFO]\033[0m %s\n' "$*"; }
 _ok()   { printf '\033[0;32m[ OK ]\033[0m %s\n' "$*"; }
 _err()  { printf '\033[0;31m[ERR ]\033[0m %s\n' "$*" >&2; }
 
 if [[ "${EASY_REMNA_SKIP_ROOT_CHECK:-0}" != "1" && "${EUID:-$(id -u)}" -ne 0 ]]; then
-    _err "Требуются права root. Запустите так:"
+    _err "$(_t "Требуются права root. Запустите так:" "Root privileges required. Run as:")"
     printf '  curl -fsSL https://raw.githubusercontent.com/%s/%s/install.sh | sudo bash\n' "$REPO" "$REF" >&2
     exit 1
 fi
@@ -70,22 +80,22 @@ ARCHIVE="${TMP_DIR}/easy-remna.tar.gz"
 SRC_DIR=""
 
 if [[ -n "$LOCAL_ARCHIVE" ]]; then
-    [[ -f "$LOCAL_ARCHIVE" ]] || { _err "Локальный архив не найден: ${LOCAL_ARCHIVE}"; exit 1; }
-    _info "Распаковка локального архива ${LOCAL_ARCHIVE}..."
+    [[ -f "$LOCAL_ARCHIVE" ]] || { _err "$(_t "Локальный архив не найден:" "Local archive not found:") ${LOCAL_ARCHIVE}"; exit 1; }
+    _info "$(_t "Распаковка локального архива" "Extracting local archive") ${LOCAL_ARCHIVE}..."
     cp "$LOCAL_ARCHIVE" "$ARCHIVE"
 else
-    _info "Загрузка easy-remna (${REPO}@${REF})..."
+    _info "$(_t "Загрузка" "Downloading") easy-remna (${REPO}@${REF})..."
     # Пробуем ветку, затем тег (refs/tags) — работает и с main, и с v1.0.0
     TAR_URL_HEAD="https://github.com/${REPO}/archive/refs/heads/${REF}.tar.gz"
     TAR_URL_TAG="https://github.com/${REPO}/archive/refs/tags/${REF}.tar.gz"
     if ! _download "$TAR_URL_HEAD" "$ARCHIVE" 2>/dev/null; then
         if ! _download "$TAR_URL_TAG" "$ARCHIVE" 2>/dev/null; then
             if command -v git >/dev/null 2>&1; then
-                _info "Скачивание tarball не удалось, пробую git clone..."
+                _info "$(_t "Скачивание tarball не удалось, пробую git clone..." "Tarball download failed, trying git clone...")"
                 git clone --depth 1 --branch "$REF" "https://github.com/${REPO}.git" "${TMP_DIR}/repo"
                 SRC_DIR="${TMP_DIR}/repo"
             else
-                _err "Не удалось загрузить ${REPO}@${REF}. Проверьте доступ к GitHub и имя ветки/тега."
+                _err "$(_t "Не удалось загрузить ${REPO}@${REF}. Проверьте доступ к GitHub и имя ветки/тега." "Failed to download ${REPO}@${REF}. Check GitHub access and branch/tag name.")"
                 exit 1
             fi
         fi
@@ -135,7 +145,11 @@ chmod +x "${INSTALL_DIR}/tools/"*.py "${INSTALL_DIR}/tests/"*.sh 2>/dev/null || 
 
 mkdir -p "$(dirname "$BIN_LINK")"
 ln -sf "${INSTALL_DIR}/easy-remna.sh" "$BIN_LINK"
-_ok "easy-remna установлен в ${INSTALL_DIR} (команда: $(basename "$BIN_LINK"))."
+_ok "$(_t \
+    "easy-remna установлен в ${INSTALL_DIR} (команда: $(basename "$BIN_LINK"))." \
+    "easy-remna installed to ${INSTALL_DIR} (command: $(basename "$BIN_LINK")).")"
+
+[[ -n "${UI_LANG:-}" ]] && export EASY_REMNA_LANG="$UI_LANG"
 
 if [[ "$UPDATE_ONLY" == "true" ]]; then
     exit 0

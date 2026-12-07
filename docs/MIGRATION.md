@@ -1,3 +1,5 @@
+**🇷🇺 Русский** · [🇬🇧 English](en/MIGRATION.md) · [🇮🇷 فارسی](fa/MIGRATION.md) · [🇨🇳 简体中文](zh-CN/MIGRATION.md) · [⬅ README](../README.md)
+
 # Пошаговая инструкция: перенос клиентов с 3X-UI, Marzban (и другой Remnawave)
 
 `easy-remna` включает встроенный инструмент миграции ([`tools/remna_migrate.py`](../tools/remna_migrate.py), без внешних зависимостей), который позволяет безопасно перенести пользователей в **Remnawave v3+ / v2.7+** с предпросмотром (`--to-json`, `--dry-run`), сохранением UUID/паролей и контролем конфликтов.

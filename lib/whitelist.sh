@@ -67,6 +67,21 @@ whitelist_resolve_cdn_provider() {
 
 # Выводит компактный нумерованный список CDN-провайдеров
 whitelist_print_cdn_menu() {
+    if is_en; then
+        cat <<'EOF'
+  CDN provider (single-VPS whitelist bypass, XHTTP packet-up):
+    1) vk          — VK Cloud CDN       [RU · High for whitelists] (AS47764/AS47541)
+    2) yandex      — Yandex Cloud CDN   [RU · High for whitelists] (AS200350)
+    3) edgecenter  — EdgeCenter CDN     [RU · High for whitelists] (public IP API + AS210756)
+    4) selectel    — Selectel CDN       [RU · High for whitelists] (AS49505)
+    5) gcore       — Gcore CDN          [Global · Medium]          (1 TB/mo Free, IP API)
+    6) cloudflare  — Cloudflare CDN     [Global · Medium]          (often throttled by TSPU)
+    7) fastly      — Fastly CDN         [Global · Medium]          (official IP API)
+    8) cloudfront  — AWS CloudFront     [Global · Medium]          (1 TB/mo Free, ip-ranges.json)
+    9) custom      — Custom CDN / reverse-proxy (manual CIDRs)
+EOF
+        return 0
+    fi
     cat <<'EOF'
   CDN-провайдер (для обхода БС с одного зарубежного VPS, XHTTP packet-up):
     1) vk          — VK Cloud CDN       [РФ · Высокая для БС] (AS47764/AS47541)
@@ -228,7 +243,7 @@ whitelist_cdn_providers() {
     local helper catalog
     helper="$(_wl_cdn_helper)"
     catalog="$(_wl_cdn_catalog)"
-    python3 "$helper" --catalog "$catalog" list-providers
+    python3 "$helper" --catalog "$catalog" list-providers --lang "${UI_LANG:-ru}"
 }
 
 # Проверка окружения сервера и честная оценка применимости методов обхода БС
