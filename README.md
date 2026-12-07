@@ -4,7 +4,35 @@
 
 > **Требования:** чистый (или уже настроенный с Remnawave) VPS с `root`-доступом, свой домен (рекомендуется не в зоне `.ru`/`.su`/`.рф`, кроме роли входного РФ-моста) и открытые на стороне хостера порты `22/TCP`, `80/TCP`, `443/TCP`, `443/UDP`. Python-утилиты используют только стандартную библиотеку (`0` pip-зависимостей).
 
-## Установка за минуту
+## Запуск в 1 клик
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo bash
+```
+
+*(или через `wget`: `wget -qO- https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo bash`)*
+
+- На **чистом сервере** автоматически откроется пошаговый мастер («ответил и откинулся на спинку кресла»).
+- На **уже установленном сервере** откроется интерактивная донастройка с diff «было → стало».
+- Команда `install.sh` сама скачает актуальные файлы в `/opt/easy-remna`, создаст глобальную команду `easy-remna` и корректно подключит `/dev/tty` для интерактивного ввода.
+
+Другие варианты запуска через `curl`:
+
+```bash
+# Сразу открыть донастройку
+curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo bash -s -- reconfigure
+
+# Полностью автоматическая установка по готовому .env
+curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo bash -s -- install --non-interactive --config ./my.env
+
+# Только обновить сам скрипт easy-remna без запуска мастера
+curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo bash -s -- --update-only
+
+# Установить конкретную ветку или тег
+curl -fsSL https://raw.githubusercontent.com/vproper/easy-remna/main/install.sh | sudo EASY_REMNA_REF=main bash
+```
+
+### Или вручную через `git clone`
 
 ```bash
 git clone https://github.com/vproper/easy-remna.git
@@ -12,8 +40,6 @@ cd easy-remna
 chmod +x easy-remna.sh
 sudo ./easy-remna.sh
 ```
-
-На чистом сервере запустится пошаговый мастер («ответил и откинулся на спинку кресла»), на уже установленном — интерактивная донастройка с diff «было → стало».
 
 ## Что делает скрипт
 
@@ -199,6 +225,7 @@ sudo easy-remna cascade test
 
 ```text
 easy-remna/
+├── install.sh                   # Bootstrap-установщик для запуска в 1 клик через curl
 ├── easy-remna.sh                # Главный CLI и интерактивный запуск
 ├── config/
 │   └── routing-lists.json       # Списки доменов MAX, РФ и URL геоданных

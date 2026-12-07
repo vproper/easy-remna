@@ -11,7 +11,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "==> 1. Проверка синтаксиса Bash (bash -n)"
-for f in "${ROOT}/easy-remna.sh" "${ROOT}"/lib/*.sh "${ROOT}/tests/verify.sh"; do
+for f in "${ROOT}/install.sh" "${ROOT}/easy-remna.sh" "${ROOT}"/lib/*.sh "${ROOT}/tests/verify.sh"; do
     bash -n "$f"
     echo "  [OK] ${f#"${ROOT}/"}"
 done
@@ -620,6 +620,23 @@ grep -q 'fail2ban' '${DIFF_LOG}'
 ! grep -q \"Let's Encrypt SSL\" '${DIFF_LOG}'
 "
 echo "  [OK] Донастройка (мультивыбор 3 7 8, diff, сохранение неизменённых полей, точечный список сервисов) работает!"
+
+echo "==> 11. Проверка 1-click установщика (install.sh из tarball с сохранением client-templates)"
+FAKE_TAR="${TMP}/easy-remna-main.tar.gz"
+FAKE_DEST="${TMP}/opt-easy-remna"
+FAKE_BIN="${TMP}/bin/easy-remna"
+tar -C "$(dirname "$ROOT")" --exclude='.git' --exclude='__pycache__' -czf "$FAKE_TAR" "$(basename "$ROOT")"
+mkdir -p "${FAKE_DEST}/client-templates"
+echo "keep-me" > "${FAKE_DEST}/client-templates/custom.txt"
+EASY_REMNA_SKIP_ROOT_CHECK=1 \
+EASY_REMNA_LOCAL_ARCHIVE="$FAKE_TAR" \
+EASY_REMNA_DIR="$FAKE_DEST" \
+EASY_REMNA_BIN="$FAKE_BIN" \
+    bash "${ROOT}/install.sh" --update-only >/dev/null
+[[ -L "$FAKE_BIN" && -x "${FAKE_DEST}/easy-remna.sh" ]]
+[[ "$(cat "${FAKE_DEST}/client-templates/custom.txt")" == "keep-me" ]]
+"$FAKE_BIN" --version | grep -q 'easy-remna '
+echo "  [OK] install.sh распаковывает архив, создаёт symlink и сохраняет client-templates"
 
 echo ""
 echo "✅ ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ УСПЕШНО!"
