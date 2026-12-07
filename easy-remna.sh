@@ -127,10 +127,16 @@ usage() {
   easy-remna cascade test                    Проверить доступность Exit-узлов
 
   easy-remna whitelist check                 Оценить применимость обхода БС на этом сервере (ASN/страна)
-  easy-remna whitelist enable [--mode anti-dpi|cdn|ru-bridge] [--cdn-domain <d>] [--cdn-provider cloudflare|custom] [--download-domain <d>] [--fragment] [--salamander]
+  easy-remna whitelist cdn-providers         Список 9 пресетов CDN (VK Cloud, Yandex, EdgeCenter, Selectel, Gcore, CF, Fastly, CloudFront, custom)
+  easy-remna whitelist enable [--mode anti-dpi|cdn|single-cdn|ru-bridge] [--cdn-provider <id>] [--cdn-domain <d>] [--origin-secret] [--proxy-sub] [--download-domain <d>] [--fragment] [--salamander]
+  easy-remna whitelist cdn-add --provider <id> --domain <cdn-dom> [--sni <sni>] [--download-domain <d>] [--origin-secret] [--proxy-sub]
+  easy-remna whitelist cdn-remove <tag|dom>  Удалить CDN-фронт
+  easy-remna whitelist cdn-list              Список настроенных CDN-фронтов (мульти-CDN на одном VPS)
+  easy-remna whitelist cdn-guide [id|all]    Пошаговая шпаргалка настройки ЛК CDN (Origin, TTL=0, заголовки)
+  easy-remna whitelist cdn-test              Проверить HTTPS и Cache-Control: no-store через каждый CDN
+  easy-remna whitelist update-cdn-ips [id]   Обновить доверенные CIDR всех активных CDN (алиас: update-cf-ips)
   easy-remna whitelist disable               Отключить доп. настройки обхода БС
   easy-remna whitelist status                Показать активные параметры обхода БС
-  easy-remna whitelist update-cf-ips         Обновить доверенные CIDR Cloudflare (Real-IP + fail2ban)
 
   easy-remna rotate-secrets                  Перегенерировать cookie/секрет/редиректы панели и подписок
   easy-remna status                          Сводка состояния сервисов и ссылок
@@ -221,9 +227,12 @@ Node Port:           ${NODE_PORT:-—} (рандомизирован, закры
 
 --- Обход «белых списков» / DPI ---
 Статус / режим:      ${WL_ENABLED:-false} (${WL_MODE:-off})
-XHTTP Anti-DPI:      ${WL_ANTI_DPI:-false} (padding: ${WL_XPADDING_BYTES:-100-1000}, xmux: on)
+XHTTP Anti-DPI:      ${WL_ANTI_DPI:-false} (padding: ${WL_XPADDING_BYTES:-100-1000}, maxPost: ${WL_SC_MAX_POST_BYTES:-1000000}, xmux: on)
 TLS Fragment:        ${WL_FRAGMENT:-false} (${WL_FRAGMENT_LENGTH:-50-100} / ${WL_FRAGMENT_INTERVAL:-10-20}ms)
-CDN packet-up путь:  $([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && echo "${WL_CDN_XHTTP_PATH:-—} (${WL_CDN_DOMAIN:-$MAIN_DOMAIN}, ${WL_CDN_PROVIDER:-custom})" || echo "отключён")
+CDN packet-up путь:  $([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && echo "${WL_CDN_XHTTP_PATH:-—} (${WL_CDN_DOMAIN:-$MAIN_DOMAIN}, ${WL_CDN_PROVIDER:-custom}, anti-cache no-store + gzip off)" || echo "отключён")
+CDN Origin-Verify:   $([[ -n "${WL_CDN_ORIGIN_HEADER:-}" && -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo "${WL_CDN_ORIGIN_HEADER}: ${WL_CDN_ORIGIN_SECRET}" || echo "выкл")
+CDN зеркало подп.:   $([[ "${WL_CDN_ENABLED:-false}" == "true" && "${WL_CDN_PROXY_SUB:-false}" == "true" && -n "$sp" ]] && echo "https://${WL_CDN_DOMAIN:-$MAIN_DOMAIN}/${sp}/<shortUuid> (TTL=0)" || echo "выкл")
+CDN шпаргалка ЛК:    $([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && echo "${EASY_REMNA_ETC}/cdn-guide-*.txt (команда: easy-remna whitelist cdn-guide)" || echo "—")
 Split download:      ${WL_DOWNLOAD_DOMAIN:-отключён}
 Hy2 Salamander:      $([[ "${WL_HY2_SALAMANDER:-false}" == "true" ]] && echo "вкл (pass: ${WL_HY2_SALAMANDER_PASS:-—})" || echo "выкл (HTTP/3 заглушка активна)")
 Extra JSON (клиент): ${CLIENT_TEMPLATES_DIR}/whitelist-xhttp-extra.json
@@ -480,16 +489,24 @@ cmd_install() {
             anti-dpi)
                 WL_ENABLED="true"; WL_ANTI_DPI="true"; WL_FRAGMENT="${WL_FRAGMENT:-true}"; WL_CDN_ENABLED="false"
                 ;;
-            cdn)
+            cdn|single-cdn)
+                WL_MODE="cdn"
                 WL_ENABLED="true"; WL_ANTI_DPI="true"; WL_FRAGMENT="${WL_FRAGMENT:-true}"; WL_CDN_ENABLED="true"
-                prompt_val WL_CDN_PROVIDER "Провайдер CDN / фронта (cloudflare / custom)" "${WL_CDN_PROVIDER:-cloudflare}"
-                prompt_val WL_CDN_DOMAIN "Домен/IP CDN-фронта" "${WL_CDN_DOMAIN:-$MAIN_DOMAIN}"
+                [[ "$NON_INTERACTIVE" != "true" ]] && whitelist_print_cdn_menu
+                local _prov_in="${WL_CDN_PROVIDER:-vk}"
+                prompt_val _prov_in "Провайдер CDN [1-9 или vk/yandex/edgecenter/selectel/gcore/cloudflare/fastly/cloudfront/custom]" "$_prov_in"
+                WL_CDN_PROVIDER="$(whitelist_resolve_cdn_provider "$_prov_in" 2>/dev/null || true)"
+                [[ -n "$WL_CDN_PROVIDER" ]] || die "Неизвестный WL_CDN_PROVIDER: '${_prov_in}'."
+                whitelist_apply_cdn_preset "$WL_CDN_PROVIDER" "false"
+                prompt_val WL_CDN_DOMAIN "Клиентский домен CDN-фронта" "${WL_CDN_DOMAIN:-$MAIN_DOMAIN}"
+                WL_CDN_DOMAIN="${WL_CDN_DOMAIN#https://}"; WL_CDN_DOMAIN="${WL_CDN_DOMAIN#http://}"; WL_CDN_DOMAIN="${WL_CDN_DOMAIN%%/*}"
                 prompt_val WL_CDN_SNI "SNI CDN-фронта" "${WL_CDN_SNI:-$WL_CDN_DOMAIN}"
+                WL_CDN_HOST_HEADER="${WL_CDN_HOST_HEADER:-$WL_CDN_DOMAIN}"
+                WL_CDN_PROXY_SUB="${WL_CDN_PROXY_SUB:-false}"
+                WL_CDN_FRONTS_FILE="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
                 if [[ "$WL_CDN_PROVIDER" == "custom" ]]; then
                     prompt_val WL_TRUSTED_PROXY_CIDRS "Доверенные IP/CIDR прокси/CDN (через пробел)" "${WL_TRUSTED_PROXY_CIDRS:-}"
                     WL_CDN_REALIP_HEADER="${WL_CDN_REALIP_HEADER:-X-Forwarded-For}"
-                else
-                    WL_CDN_REALIP_HEADER="CF-Connecting-IP"
                 fi
                 prompt_val WL_DOWNLOAD_DOMAIN "Асимметричный XHTTP downloadSettings домен (Enter — нет)" "${WL_DOWNLOAD_DOMAIN:-}"
                 [[ -z "${WL_CDN_XHTTP_PATH:-}" ]] && WL_CDN_XHTTP_PATH="$(gen_slug_path)"
@@ -546,11 +563,15 @@ cmd_install() {
 
     configure_firewall
     install_nginx_modern
+    _wl_sync_primary_front
     whitelist_write_realip_config
     deploy_decoy_site "$DECOY_THEME" "$MAIN_DOMAIN" "$DECOY_LANG" "$DECOY_WEB_ROOT"
     issue_ssl_certificates
     configure_nginx
     configure_fail2ban
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" ]]; then
+        whitelist_cdn_guide "all" "--quiet" || true
+    fi
 
     if [[ "$ROLE" == "single" || "$ROLE" == "panel" ]]; then
         deploy_remnawave_panel
@@ -871,14 +892,23 @@ EOF
                 esac
                 ;;
             12)
-                echo "a) Проверка применимости (ASN/страна)  b) Включить / настроить  c) Статус  d) Обновить Cloudflare IP  e) Отключить"
+                echo "a) Проверка применимости (ASN)  b) Включить / настроить  c) Статус"
+                echo "d) Список 9 пресетов CDN        e) Добавить CDN-фронт    f) Список CDN-фронтов"
+                echo "g) Удалить CDN-фронт            h) Шпаргалка ЛК CDN      i) Тест CDN (HTTPS/no-cache)"
+                echo "j) Обновить CIDR всех CDN       k) Отключить обход БС"
                 read -r -p "> " sub
                 case "$sub" in
                     a) whitelist_check ;;
                     b) whitelist_enable ;;
                     c) whitelist_status ;;
-                    d) whitelist_write_realip_config; nginx -t && systemctl reload nginx; configure_fail2ban ;;
-                    e) whitelist_disable ;;
+                    d) whitelist_cdn_providers ;;
+                    e) whitelist_cdn_add ;;
+                    f) whitelist_cdn_list ;;
+                    g) read -r -p "Tag или домен CDN для удаления: " ct; whitelist_cdn_remove "$ct" ;;
+                    h) whitelist_cdn_guide all ;;
+                    i) whitelist_cdn_test ;;
+                    j) whitelist_update_cdn_ips ;;
+                    k) whitelist_disable ;;
                 esac
                 ;;
             13) cmd_status; printf '\n'; cmd_doctor || true ;;
@@ -1081,22 +1111,22 @@ main() {
             ;;
 
         whitelist)
-            require_root
             local sub="${1:-status}"; shift || true
             case "$sub" in
-                check)         whitelist_check ;;
-                enable)        whitelist_enable "$@" ;;
-                disable)       whitelist_disable ;;
-                apply)         whitelist_apply ;;
-                status)        whitelist_status ;;
-                update-cf-ips)
-                    load_config
-                    WL_CDN_PROVIDER="cloudflare"
-                    whitelist_write_realip_config
-                    nginx -t && systemctl reload nginx
-                    configure_fail2ban
-                    ;;
-                *) die "Использование: easy-remna whitelist {check|enable|disable|apply|status|update-cf-ips}" ;;
+                cdn-providers|providers) whitelist_cdn_providers ;;
+                check)                   require_root; whitelist_check ;;
+                enable)                  require_root; whitelist_enable "$@" ;;
+                disable)                 require_root; whitelist_disable ;;
+                apply)                   require_root; whitelist_apply ;;
+                status)                  require_root; whitelist_status ;;
+                cdn-add)                 require_root; whitelist_cdn_add "$@" ;;
+                cdn-remove|cdn-del)      require_root; whitelist_cdn_remove "${1:-}" ;;
+                cdn-list)                require_root; whitelist_cdn_list ;;
+                cdn-guide)               require_root; whitelist_cdn_guide "${1:-all}" ;;
+                cdn-test)                require_root; whitelist_cdn_test ;;
+                update-cdn-ips)          require_root; whitelist_update_cdn_ips "${1:-}" ;;
+                update-cf-ips)           require_root; whitelist_update_cdn_ips "cloudflare" ;;
+                *) die "Использование: easy-remna whitelist {check|cdn-providers|enable|disable|apply|status|cdn-add|cdn-remove|cdn-list|cdn-guide|cdn-test|update-cdn-ips|update-cf-ips}" ;;
             esac
             ;;
 

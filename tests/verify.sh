@@ -22,9 +22,9 @@ if command -v shellcheck >/dev/null 2>&1; then
 fi
 
 echo "==> 2. Проверка синтаксиса Python (py_compile) и JSON"
-python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/procedural_decoy.py" "${ROOT}/tools/generate_readme_assets.py"
-python3 -c "import json; json.load(open('${ROOT}/config/routing-lists.json'))"
-echo "  [OK] Python и routing-lists.json валидны"
+python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/cdn_helper.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/procedural_decoy.py" "${ROOT}/tools/generate_readme_assets.py"
+python3 -c "import json; json.load(open('${ROOT}/config/routing-lists.json')); json.load(open('${ROOT}/config/cdn-providers.json'))"
+echo "  [OK] Python, routing-lists.json и cdn-providers.json валидны"
 
 echo "==> 3. Проверка генерации всех 16 многостраничных заглушек (EN + RU)"
 python3 - "$ROOT" "$TMP" <<'PYEOF'
@@ -657,6 +657,207 @@ EASY_REMNA_BIN="$FAKE_BIN" \
 [[ "$(cat "${FAKE_DEST}/client-templates/custom.txt")" == "keep-me" ]]
 "$FAKE_BIN" --version | grep -q 'easy-remna '
 echo "  [OK] install.sh распаковывает архив, создаёт symlink и сохраняет client-templates"
+
+echo "==> 12. Проверка single-VPS CDN обхода БС (9 пресетов, CIDR collapse, multi-CDN Hosts, Nginx anti-cache, wizard)"
+python3 - "$ROOT" "$TMP" <<'PYEOF'
+import http.server, json, subprocess, sys, threading
+from pathlib import Path
+
+root = Path(sys.argv[1])
+tmp = Path(sys.argv[2])
+sys.path.insert(0, str(root / "tools"))
+import cdn_helper as ch
+
+# 12a. Каталог из 9 провайдеров
+cat = ch.load_catalog(root / "config" / "cdn-providers.json")
+expected_ids = {"vk", "yandex", "edgecenter", "selectel", "gcore", "cloudflare", "fastly", "cloudfront", "custom"}
+assert set(cat.keys()) == expected_ids, f"Unexpected providers: {set(cat.keys())}"
+for pid in ("vk", "yandex", "edgecenter", "selectel"):
+    assert cat[pid]["ru_whitelist_tier"] == "high"
+    assert cat[pid]["sc_max_post_bytes"] == 500000
+    assert cat[pid]["ip_sources"], f"{pid} must have ip_sources"
+
+# 12b. Парсинг всех форматов публичных IP-фидов + схлопывание + защита от 0.0.0.0/0
+assert ch.parse_cidrs_from_payload("text_lines", "# cmt\n173.245.48.0/20\n2400:cb00::/32\n") == ["173.245.48.0/20", "2400:cb00::/32"]
+assert ch.parse_cidrs_from_payload("gcore_json", json.dumps({"addresses": ["92.223.96.0/22"], "addresses_v6": ["2a03:90c0::/32"]})) == ["92.223.96.0/22", "2a03:90c0::/32"]
+assert ch.parse_cidrs_from_payload("fastly_json", json.dumps({"addresses": ["23.235.32.0/20"], "ipv6_addresses": ["2a04:4e40::/32"]})) == ["23.235.32.0/20", "2a04:4e40::/32"]
+assert ch.parse_cidrs_from_payload("aws_cloudfront", json.dumps({
+    "prefixes": [{"service": "CLOUDFRONT", "ip_prefix": "13.32.0.0/15"}, {"service": "EC2", "ip_prefix": "3.0.0.0/8"}],
+    "ipv6_prefixes": [{"service": "CLOUDFRONT", "ipv6_prefix": "2600:9000::/28"}],
+})) == ["13.32.0.0/15", "2600:9000::/28"]
+assert ch.parse_cidrs_from_payload("ripestat_asn", json.dumps({
+    "data": {"prefixes": [{"prefix": "5.61.16.0/22"}, {"prefix": "5.61.20.0/22"}]}
+})) == ["5.61.16.0/22", "5.61.20.0/22"]
+assert ch.parse_cidrs_from_payload("json_prefixes", json.dumps({"prefixes": ["84.201.128.0/18", {"prefix": "158.160.0.0/16"}]})) == ["84.201.128.0/18", "158.160.0.0/16"]
+
+collapsed = ch.collapse_valid_cidrs(["5.61.16.0/22", "5.61.20.0/22", "0.0.0.0/0", "::/0", "1.0.0.0/4", "not-an-ip", "2a00:1148::/32"])
+assert collapsed == ["5.61.16.0/21", "2a00:1148::/32"], f"Bad collapse: {collapsed}"
+assert ch.resolve_realip_header(["cloudflare"], cat) == "CF-Connecting-IP"
+assert ch.resolve_realip_header(["fastly"], cat) == "Fastly-Client-IP"
+assert ch.resolve_realip_header(["vk", "cloudflare"], cat) == "X-Forwarded-For"
+
+# 12c. Мульти-CDN реестр (add / list / server-names / active-providers / remove) + генерация инструкций
+fronts_file = tmp / "cdn-fronts.json"
+subprocess.check_call([
+    sys.executable, str(root / "tools/cdn_helper.py"), "add-front",
+    "--file", str(fronts_file), "--provider", "vk",
+    "--domain", "cdn-vk.example.org", "--download-domain", "cdn-ya.example.org",
+], stdout=subprocess.DEVNULL)
+subprocess.check_call([
+    sys.executable, str(root / "tools/cdn_helper.py"), "add-front",
+    "--file", str(fronts_file), "--provider", "yandex",
+    "--domain", "cdn-ya.example.org",
+], stdout=subprocess.DEVNULL)
+provs = subprocess.check_output([sys.executable, str(root / "tools/cdn_helper.py"), "active-providers", "--file", str(fronts_file)], text=True).strip()
+assert provs == "vk,yandex", provs
+snames = subprocess.check_output([sys.executable, str(root / "tools/cdn_helper.py"), "server-names", "--file", str(fronts_file), "origin.example.org"], text=True).strip().split()
+assert {"cdn-vk.example.org", "cdn-ya.example.org", "origin.example.org"}.issubset(set(snames))
+
+guide_vk = tmp / "guide-vk.txt"
+subprocess.check_call([
+    sys.executable, str(root / "tools/cdn_helper.py"), "generate-guide",
+    "--provider", "vk", "--origin-domain", "origin.example.org",
+    "--cdn-domain", "cdn-vk.example.org", "--cdn-path", "/media/a1b2-c3d4e5",
+    "--origin-header", "X-Edge-Ab12", "--origin-secret", "SuperSecretToken1234",
+    "--proxy-sub", "--sub-prefix", "sub99xyz",
+    "--download-domain", "cdn-ya.example.org",
+    "--output", str(guide_vk), "--quiet",
+])
+gtxt = guide_vk.read_text(encoding="utf-8")
+for needle in ("VK Cloud CDN", "TTL = 0", "/media/a1b2-c3d4e5*", "origin.example.org", "X-Edge-Ab12: SuperSecretToken1234", "https://cdn-vk.example.org/sub99xyz/<shortUuid>", "cdn-ya.example.org"):
+    assert needle in gtxt, f"Missing '{needle}' in VK CDN guide"
+
+# 12d. remna_api.py provision + push-client-templates с несколькими CDN-фронтами (VK + Yandex)
+cdn_prof = tmp / "cdn-prof.json"
+subprocess.check_call([
+    sys.executable, str(root / "tools/remna_api.py"), "build-server-config",
+    "--routing-lists", str(root / "config/routing-lists.json"),
+    "--domain", "origin.example.org", "--cert", "/c.pem", "--key", "/k.pem",
+    "--enable-xhttp", "--enable-hysteria2", "--block-ru",
+    "--wl-anti-dpi", "--wl-sc-max-post", "500000",
+    "--wl-cdn-xhttp-path", "/media/a1b2-c3d4e5",
+    "--output", str(cdn_prof),
+])
+assert "reality" not in cdn_prof.read_text(encoding="utf-8").lower()
+
+m_hosts = []
+class CdnMock(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _send(self, code, obj):
+        b = json.dumps({"response": obj}).encode("utf-8")
+        self.send_response(code); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def _read(self):
+        n = int(self.headers.get("Content-Length", "0"))
+        return json.loads(self.rfile.read(n).decode("utf-8")) if n else {}
+    def do_GET(self):
+        p = self.path.split("?")[0]
+        if p == "/api/config-profiles": self._send(200, {"configProfiles": []})
+        elif p == "/api/hosts": self._send(200, m_hosts)
+        elif p == "/api/internal-squads": self._send(200, {"internalSquads": [{"uuid": "sq1", "name": "Default-Squad"}]})
+        else: self._send(200, {})
+    def do_POST(self):
+        p = self.path.split("?")[0]; b = self._read()
+        if p == "/api/config-profiles":
+            self._send(201, {"uuid": "p1", "inbounds": [
+                {"uuid": "ib-x", "tag": "VLESS-XHTTP-IN", "network": "xhttp"},
+                {"uuid": "ib-c", "tag": "VLESS-XHTTP-CDN-IN", "network": "xhttp"},
+                {"uuid": "ib-h", "tag": "HYSTERIA2-IN", "network": "hysteria"},
+            ]})
+        elif p == "/api/hosts":
+            m_hosts.append(b); self._send(201, b)
+        else: self._send(201, b)
+    def do_PATCH(self):
+        self._send(200, self._read())
+
+msrv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), CdnMock)
+threading.Thread(target=msrv.serve_forever, daemon=True).start()
+try:
+    subprocess.check_call([
+        sys.executable, str(root / "tools/remna_api.py"), "provision",
+        "--url", f"http://127.0.0.1:{msrv.server_address[1]}", "--token", "tok",
+        "--profile-name", "p-cdn", "--profile-file", str(cdn_prof),
+        "--domain", "origin.example.org", "--node-country", "DE",
+        "--enable-xhttp", "--enable-hysteria2",
+        "--wl-cdn-xhttp-path", "/media/a1b2-c3d4e5",
+        "--wl-cdn-fronts", str(fronts_file),
+    ], stdout=subprocess.DEVNULL)
+finally:
+    msrv.shutdown()
+
+by_remark = {h["remark"]: h for h in m_hosts}
+assert "DE XHTTP-VK [BS]" in by_remark and "DE XHTTP-Yandex [BS]" in by_remark, list(by_remark.keys())
+# КРИТИЧНО: клиентский Host обязан совпадать с доменом CDN, а НЕ с origin.example.org!
+assert by_remark["DE XHTTP-VK [BS]"]["host"] == "cdn-vk.example.org"
+assert by_remark["DE XHTTP-Yandex [BS]"]["host"] == "cdn-ya.example.org"
+assert by_remark["DE XHTTP-VK [BS]"]["address"] == "cdn-vk.example.org"
+
+tpl_out = tmp / "cdn-tpls"
+subprocess.check_call([
+    sys.executable, str(root / "tools/remna_api.py"), "push-client-templates",
+    "--routing-lists", str(root / "config/routing-lists.json"),
+    "--server-domain", "origin.example.org", "--out-dir", str(tpl_out),
+    "--xhttp-path", "/media/a1b2-c3d4e5", "--wl-anti-dpi",
+    "--wl-cdn-fronts", str(fronts_file),
+])
+pf_extra = json.loads((tpl_out / "whitelist-cdn-fronts-extra.json").read_text(encoding="utf-8"))
+assert len(pf_extra) == 2
+vk_entry = next(v for v in pf_extra.values() if v["provider"] == "vk")
+assert vk_entry["extra"]["scMaxEachPostBytes"] == 500000
+assert vk_entry["extra"]["scMinPostsIntervalMs"] == 35
+assert vk_entry["extra"]["downloadSettings"]["address"] == "cdn-ya.example.org"
+
+subprocess.check_call([
+    sys.executable, str(root / "tools/cdn_helper.py"), "remove-front",
+    "--file", str(fronts_file), "cdn-ya.example.org",
+], stdout=subprocess.DEVNULL)
+assert len(ch.load_fronts(fronts_file)["fronts"]) == 1
+PYEOF
+
+# 12e. Проверка генерации Nginx XHTTP-CDN блока (gzip off, no-store, 600s, Origin-Verify, multi-CDN server_name)
+bash -c "
+set -euo pipefail
+SCRIPT_DIR='${ROOT}'
+source '${ROOT}/lib/common.sh'
+source '${ROOT}/lib/nginx.sh'
+MAIN_DOMAIN='origin.example.org'
+WL_CDN_ENABLED='true'
+WL_CDN_DOMAIN='cdn-vk.example.org'
+WL_CDN_ORIGIN_HEADER='X-Edge-A1B2'
+WL_CDN_ORIGIN_SECRET='MySuperSecret12345'
+WL_CDN_FRONTS_FILE='${TMP}/cdn-fronts.json'
+
+blk=\$(_nginx_build_cdn_xhttp_block '/media/a1b2-c3d4e5' '/dev/shm/remnawave/xhttp-cdn.sock')
+grep -q 'gzip off;' <<< \"\$blk\"
+grep -q 'Cache-Control \"no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0\" always;' <<< \"\$blk\"
+grep -q 'Pragma \"no-cache\" always;' <<< \"\$blk\"
+grep -q 'Expires \"0\" always;' <<< \"\$blk\"
+grep -q 'proxy_read_timeout 600s;' <<< \"\$blk\"
+grep -q 'if (\$http_x_edge_a1b2 != \"MySuperSecret12345\")' <<< \"\$blk\"
+# Убеждаемся, что после закрывающей скобки if есть перевод строки (не склеено с client_max_body_size!)
+! grep -q '}    client_max_body_size' <<< \"\$blk\"
+
+sn=\$(_nginx_collect_main_server_names)
+[[ \"\$sn\" == origin.example.org* && \"\$sn\" == *cdn-vk.example.org* ]]
+"
+
+# 12f. E2E тест мастера с выбором single-VPS VK Cloud CDN (режим 3 -> провайдер 1=vk)
+WIZ_CDN_OUT="${TMP}/wizard-vk-cdn.env"
+# Ввод: 1(быстрый), 1(single), origin.example.org, 1(rand sub), ""(email), 1(http01),
+#       3(cdn), 1(vk), cdn-vk.example.org, ""(sni=cdn-vk), y(proxy-sub), y(origin-secret), cdn-ya.example.org(split dl),
+#       0(decoy random), 1(en), n(no TG), y(save!)
+printf '1\n1\norigin.example.org\n1\n\n1\n3\n1\ncdn-vk.example.org\n\ny\ny\ncdn-ya.example.org\n0\n1\nn\ny\n' \
+    | env -u SSH_CLIENT -u SSH_CONNECTION bash "${ROOT}/easy-remna.sh" wizard --offline-probe --save-only "$WIZ_CDN_OUT" >/dev/null
+bash -c "
+set -euo pipefail
+source '${WIZ_CDN_OUT}'
+[[ \"\$WL_MODE\" == 'cdn' && \"\$WL_CDN_ENABLED\" == 'true' && \"\$WL_CDN_PROVIDER\" == 'vk' ]]
+[[ \"\$WL_CDN_DOMAIN\" == 'cdn-vk.example.org' && \"\$WL_CDN_HOST_HEADER\" == 'cdn-vk.example.org' ]]
+[[ \"\$WL_SC_MAX_POST_BYTES\" == '500000' && \"\$WL_SC_MIN_INTERVAL_MS\" == '35' ]]
+[[ \"\$WL_CDN_PROXY_SUB\" == 'true' && -n \"\$WL_CDN_ORIGIN_HEADER\" && \${#WL_CDN_ORIGIN_SECRET} -eq 28 ]]
+[[ \"\$WL_DOWNLOAD_DOMAIN\" == 'cdn-ya.example.org' ]]
+"
+echo "  [OK] Single-VPS CDN (9 пресетов, CIDR collapse, multi-CDN Hosts, Nginx anti-cache + Origin-Verify, wizard VK CDN) проверен!"
 
 echo ""
 echo "✅ ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ УСПЕШНО!"

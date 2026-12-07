@@ -78,6 +78,100 @@ _nginx_supports_http2_directive() {
     [[ -n "$ver" ]] && dpkg --compare-versions "$ver" ge "1.25.1"
 }
 
+# Генерирует безопасную Nginx-проверку секретного заголовка от CDN (если заданы header + secret)
+_nginx_origin_secret_guard() {
+    local hdr="${1:-${WL_CDN_ORIGIN_HEADER:-}}"
+    local sec="${2:-${WL_CDN_ORIGIN_SECRET:-}}"
+    [[ -n "$hdr" && -n "$sec" ]] || return 0
+    if [[ ! "$hdr" =~ ^[A-Za-z][A-Za-z0-9-]{1,40}$ ]]; then
+        log_warn "WL_CDN_ORIGIN_HEADER '${hdr}' содержит недопустимые символы — проверка заголовка пропущена."
+        return 0
+    fi
+    if [[ ! "$sec" =~ ^[A-Za-z0-9_-]{8,128}$ ]]; then
+        log_warn "WL_CDN_ORIGIN_SECRET содержит недопустимые символы — проверка заголовка пропущена."
+        return 0
+    fi
+    local ngx_var
+    ngx_var="$(printf '%s' "$hdr" | tr '[:upper:]-' '[:lower:]_')"
+    printf '    if ($http_%s != "%s") {\n        return 404;\n    }\n' "$ngx_var" "$sec"
+}
+
+# Генерирует location-блок XHTTP packet-up для CDN (VK Cloud, Yandex Cloud, EdgeCenter, Cloudflare и др.)
+_nginx_build_cdn_xhttp_block() {
+    local raw_path="$1"
+    local sock_path="${2:-$XHTTP_CDN_SOCK_PATH}"
+    local cdn_path="/${raw_path#/}"
+    cdn_path="${cdn_path%/}"
+    local guard=""
+    guard="$(_nginx_origin_secret_guard)"
+    [[ -n "$guard" ]] && guard="${guard}"$'\n'
+    cat <<EOF
+
+# XHTTP packet-up для CDN / reverse-proxy (VK/Yandex/EdgeCenter/Selectel/Gcore/CF — строго без кэша и gzip!)
+location ^~ ${cdn_path} {
+    access_log off;
+    gzip off;
+    keepalive_requests 10000;
+${guard}    client_max_body_size 0;
+    client_body_timeout 5m;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_cache off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+    chunked_transfer_encoding on;
+    add_header Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0" always;
+    add_header Pragma "no-cache" always;
+    add_header Expires "0" always;
+    add_header X-Accel-Buffering "no" always;
+    proxy_read_timeout 600s;
+    proxy_send_timeout 600s;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_pass http://unix:${sock_path};
+}
+EOF
+}
+
+# Собирает уникальный список server_name для 10-main-decoy.conf (включая все CDN-фронты)
+_nginx_collect_main_server_names() {
+    local helper="${SCRIPT_DIR:-$EASY_REMNA_HOME}/tools/cdn_helper.py"
+    [[ -f "$helper" ]] || helper="${EASY_REMNA_HOME}/tools/cdn_helper.py"
+    local fronts_file="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
+    local extras=("${MAIN_DOMAIN}")
+    [[ "${INCLUDE_WWW:-false}" == "true" ]] && extras+=("www.${MAIN_DOMAIN}")
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" ]]; then
+        [[ -n "${WL_CDN_DOMAIN:-}" ]] && extras+=("${WL_CDN_DOMAIN}")
+        [[ -n "${WL_CDN_HOST_HEADER:-}" ]] && extras+=("${WL_CDN_HOST_HEADER}")
+        [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && extras+=("${WL_DOWNLOAD_DOMAIN}")
+        if [[ -f "$helper" && -f "$fronts_file" ]]; then
+            local all_names
+            all_names="$(python3 "$helper" server-names --file "$fronts_file" "${extras[@]}" 2>/dev/null || true)"
+            if [[ -n "$all_names" ]]; then
+                # Гарантируем, что MAIN_DOMAIN стоит первым (primary server_name)
+                printf '%s' "${MAIN_DOMAIN}"
+                local nm
+                for nm in $all_names; do
+                    [[ "$nm" != "${MAIN_DOMAIN}" ]] && printf ' %s' "$nm"
+                done
+                return 0
+            fi
+        fi
+    fi
+    local out="${MAIN_DOMAIN}" nm
+    for nm in "${extras[@]}"; do
+        if [[ "$nm" != "${MAIN_DOMAIN}" ]] && is_valid_domain "$nm"; then
+            case " ${out} " in
+                *" ${nm} "*) ;;
+                *) out="${out} ${nm}" ;;
+            esac
+        fi
+    done
+    printf '%s' "$out"
+}
+
 configure_nginx() {
     log_step "Генерация конфигурации Nginx (HTTPS + HTTP/3, XHTTP, редиректы, cookie-gate, 404/429/503)"
 
@@ -322,29 +416,7 @@ EOF
 
     # Резервный путь XHTTP packet-up для CDN / WAF / reverse-proxy (обход БС)
     if [[ "$has_node" == "true" && "${WL_CDN_ENABLED:-false}" == "true" && -n "${WL_CDN_XHTTP_PATH:-}" ]]; then
-        local cdn_path="/${WL_CDN_XHTTP_PATH#/}"
-        cdn_path="${cdn_path%/}"
-        cat >> /etc/nginx/snippets/easy-remna-xhttp.conf <<EOF
-
-# XHTTP packet-up для CDN / reverse-proxy (HTTP/1.1 без буферизации)
-location ^~ ${cdn_path} {
-    access_log off;
-    client_max_body_size 0;
-    client_body_timeout 5m;
-    proxy_http_version 1.1;
-    proxy_buffering off;
-    proxy_request_buffering off;
-    proxy_cache off;
-    chunked_transfer_encoding on;
-    add_header X-Accel-Buffering "no" always;
-    proxy_read_timeout 315s;
-    proxy_send_timeout 315s;
-    proxy_set_header Host \$host;
-    proxy_set_header X-Real-IP \$remote_addr;
-    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-    proxy_pass http://unix:${XHTTP_CDN_SOCK_PATH};
-}
-EOF
+        _nginx_build_cdn_xhttp_block "$WL_CDN_XHTTP_PATH" "$XHTTP_CDN_SOCK_PATH" >> /etc/nginx/snippets/easy-remna-xhttp.conf
     fi
 
     # Файл пользовательских редиректов (сохраняем, если уже создан)
@@ -441,11 +513,8 @@ EOF
     quic_retry on;"
     fi
 
-    local main_server_names="${MAIN_DOMAIN}"
-    [[ "${INCLUDE_WWW:-false}" == "true" ]] && main_server_names="${main_server_names} www.${MAIN_DOMAIN}"
-    if [[ "${WL_CDN_ENABLED:-false}" == "true" && -n "${WL_CDN_DOMAIN:-}" && "${WL_CDN_DOMAIN}" != "${MAIN_DOMAIN}" ]] && is_valid_domain "${WL_CDN_DOMAIN}"; then
-        main_server_names="${main_server_names} ${WL_CDN_DOMAIN}"
-    fi
+    local main_server_names
+    main_server_names="$(_nginx_collect_main_server_names)"
 
     local panel_cookie_name="${PANEL_COOKIE_NAME:-}"
     [[ -z "$panel_cookie_name" ]] && panel_cookie_name="$(gen_random_ident "s" 10)" && PANEL_COOKIE_NAME="$panel_cookie_name"
@@ -536,6 +605,8 @@ ${h3_vhost_lines}
     location ^~ /${sub_loc_prefix}/ {
         limit_req zone=er_sub burst=20 nodelay;
         limit_req_status 429;
+        add_header Cache-Control "no-store, no-cache, must-revalidate, max-age=0" always;
+        add_header Pragma "no-cache" always;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
@@ -617,6 +688,29 @@ EOF
         limit_req zone=er_sub burst=20 nodelay;
         limit_req_status 429;
         return 302 ${target_sub_base}/\$1\$2\$is_args\$args;
+    }"
+            fi
+
+            # Опциональное зеркало подписок через белый CDN (обновление подписок в режиме БС!)
+            if [[ "${WL_CDN_ENABLED:-false}" == "true" && "${WL_CDN_PROXY_SUB:-false}" == "true" && -n "$sub_prefix" ]]; then
+                local sub_guard=""
+                sub_guard="$(_nginx_origin_secret_guard)"
+                [[ -n "$sub_guard" ]] && sub_guard="$(printf '%s\n' "$sub_guard" | sed 's/^/    /')"$'\n'
+                sub_redir_block="${sub_redir_block}
+
+    # Зеркало подписок через CDN (strict no-cache, чтобы клиенты за БС могли обновлять подписки)
+    location ^~ /${sub_prefix}/ {
+${sub_guard}        limit_req zone=er_sub burst=25 nodelay;
+        limit_req_status 429;
+        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;
+        add_header Pragma \"no-cache\" always;
+        proxy_http_version 1.1;
+        proxy_cache off;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_pass http://127.0.0.1:3010;
     }"
             fi
         fi

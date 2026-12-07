@@ -155,6 +155,7 @@ CLOUD_METADATA_CIDRS: List[str] = [
 def _build_xhttp_client_extra(
     xpadding: str = "100-1000",
     sc_max_post: int = 1000000,
+    sc_min_interval_ms: int = 30,
     download_domain: str = "",
     download_path: str = "",
 ) -> Dict[str, Any]:
@@ -162,7 +163,7 @@ def _build_xhttp_client_extra(
     extra: Dict[str, Any] = {
         "xPaddingBytes": xpadding,
         "scMaxEachPostBytes": int(sc_max_post),
-        "scMinPostsIntervalMs": 30,
+        "scMinPostsIntervalMs": int(sc_min_interval_ms),
         "scMaxBufferedPosts": 30,
         "noGRPCHeader": False,
         "xmux": {
@@ -671,6 +672,7 @@ def build_client_templates(
     wl_fragment_interval: str = "10-20",
     wl_xpadding: str = "100-1000",
     wl_sc_max_post: int = 1000000,
+    wl_sc_min_interval: int = 30,
     wl_download_domain: str = "",
     wl_download_path: str = "",
 ) -> Dict[str, Any]:
@@ -1064,6 +1066,7 @@ def build_client_templates(
     wl_xhttp_extra = _build_xhttp_client_extra(
         xpadding=wl_xpadding,
         sc_max_post=wl_sc_max_post,
+        sc_min_interval_ms=wl_sc_min_interval,
         download_domain=wl_download_domain,
         download_path=wl_download_path,
     )
@@ -1377,22 +1380,78 @@ def cmd_provision(args: argparse.Namespace) -> None:
         )
 
     if args.wl_cdn_xhttp_path and xhttp_cdn_ib_uuid:
-        cdn_addr = args.wl_cdn_domain or args.domain
-        cdn_sni = args.wl_cdn_sni or cdn_addr
         cdn_norm = "/" + args.wl_cdn_xhttp_path.strip("/")
-        ensure_host(
-            f"{args.node_country.upper()} XHTTP-CDN",
-            xhttp_cdn_ib_uuid,
-            {
-                "address": cdn_addr,
-                "sni": cdn_sni,
-                "host": args.domain,
-                "path": cdn_norm,
-                "securityLayer": "TLS",
-                "alpn": "h2",
-                "fingerprint": "chrome",
-            },
-        )
+        cc = args.node_country.upper()
+        fronts: List[Dict[str, Any]] = []
+        if getattr(args, "wl_cdn_fronts", ""):
+            fp = Path(args.wl_cdn_fronts)
+            if fp.exists():
+                raw_f = json.loads(fp.read_text(encoding="utf-8"))
+                fronts = list(raw_f.get("fronts") or []) if isinstance(raw_f, dict) else []
+
+        if fronts:
+            label_counts: Dict[str, int] = {}
+            for fr in fronts:
+                lbl = str(fr.get("short_label") or fr.get("provider") or "CDN")
+                label_counts[lbl] = label_counts.get(lbl, 0) + 1
+            for fr in fronts:
+                f_addr = str(fr.get("domain") or "").strip()
+                if not f_addr:
+                    continue
+                f_sni = str(fr.get("sni") or f_addr).strip()
+                # Клиент отправляет HTTP Host = домен CDN-ресурса (иначе VK/Yandex/EdgeCenter/CF вернут 403/404!)
+                f_host = str(fr.get("host_header") or f_addr).strip()
+                lbl = str(fr.get("short_label") or fr.get("provider") or "CDN")
+                f_tag = str(fr.get("tag") or "")
+                remark = f"{cc} XHTTP-{lbl} [BS]"
+                if label_counts.get(lbl, 0) > 1 and f_tag:
+                    remark = f"{cc} XHTTP-{lbl} ({f_tag}) [BS]"
+                ensure_host(
+                    remark,
+                    xhttp_cdn_ib_uuid,
+                    {
+                        "address": f_addr,
+                        "sni": f_sni,
+                        "host": f_host,
+                        "path": cdn_norm,
+                        "securityLayer": "TLS",
+                        "alpn": "h2",
+                        "fingerprint": "chrome",
+                    },
+                )
+        else:
+            cdn_addr = args.wl_cdn_domain or args.domain
+            cdn_sni = args.wl_cdn_sni or cdn_addr
+            cdn_host = getattr(args, "wl_cdn_host_header", "") or cdn_addr
+            prov_label = getattr(args, "wl_cdn_provider", "") or ""
+            label_map = {
+                "vk": "VK",
+                "yandex": "Yandex",
+                "edgecenter": "EdgeCenter",
+                "selectel": "Selectel",
+                "gcore": "Gcore",
+                "cloudflare": "CF",
+                "fastly": "Fastly",
+                "cloudfront": "CloudFront",
+            }
+            remark = (
+                f"{cc} XHTTP-{label_map[prov_label.lower()]} [BS]"
+                if prov_label.lower() in label_map
+                else f"{cc} XHTTP-CDN"
+            )
+            ensure_host(
+                remark,
+                xhttp_cdn_ib_uuid,
+                {
+                    "address": cdn_addr,
+                    "sni": cdn_sni,
+                    "host": cdn_host,
+                    "path": cdn_norm,
+                    "securityLayer": "TLS",
+                    "alpn": "h2",
+                    "fingerprint": "chrome",
+                },
+            )
 
     if args.enable_hysteria2 and hy2_ib_uuid:
         ensure_host(
@@ -1474,6 +1533,7 @@ def cmd_push_client_templates(args: argparse.Namespace) -> None:
         wl_fragment_interval=args.wl_fragment_interval,
         wl_xpadding=args.wl_xpadding,
         wl_sc_max_post=args.wl_sc_max_post,
+        wl_sc_min_interval=args.wl_sc_min_interval,
         wl_download_domain=args.wl_download_domain,
         wl_download_path=args.wl_download_path or args.xhttp_path,
     )
@@ -1497,6 +1557,37 @@ def cmd_push_client_templates(args: argparse.Namespace) -> None:
         json.dumps(tpls["whitelist_xhttp_extra"], indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+
+    if getattr(args, "wl_cdn_fronts", ""):
+        fp = Path(args.wl_cdn_fronts)
+        if fp.exists():
+            raw_f = json.loads(fp.read_text(encoding="utf-8"))
+            fronts = list(raw_f.get("fronts") or []) if isinstance(raw_f, dict) else []
+            per_front: Dict[str, Any] = {}
+            for fr in fronts:
+                ftag = str(fr.get("tag") or fr.get("domain") or "cdn")
+                dl_dom = str(fr.get("download_domain") or args.wl_download_domain or "")
+                dl_path = str(fr.get("download_path") or args.wl_download_path or args.xhttp_path or "")
+                per_front[ftag] = {
+                    "provider": fr.get("provider", "custom"),
+                    "domain": fr.get("domain", ""),
+                    "sni": fr.get("sni") or fr.get("domain", ""),
+                    "host": fr.get("host_header") or fr.get("domain", ""),
+                    "mode": "packet-up",
+                    "path": "/" + str(args.xhttp_path or "").strip("/"),
+                    "extra": _build_xhttp_client_extra(
+                        xpadding=str(fr.get("xpadding_bytes") or args.wl_xpadding),
+                        sc_max_post=int(fr.get("sc_max_post_bytes") or args.wl_sc_max_post),
+                        sc_min_interval_ms=int(fr.get("sc_min_interval_ms") or args.wl_sc_min_interval),
+                        download_domain=dl_dom,
+                        download_path=dl_path,
+                    ),
+                }
+            if per_front:
+                (out_dir / "whitelist-cdn-fronts-extra.json").write_text(
+                    json.dumps(per_front, indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf-8",
+                )
 
     if not args.url or not args.token:
         return
@@ -1694,6 +1785,9 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--wl-cdn-xhttp-path", default="")
     pp.add_argument("--wl-cdn-domain", default="")
     pp.add_argument("--wl-cdn-sni", default="")
+    pp.add_argument("--wl-cdn-host-header", default="")
+    pp.add_argument("--wl-cdn-provider", default="")
+    pp.add_argument("--wl-cdn-fronts", default="")
     pp.add_argument("--insecure", action="store_true")
     pp.set_defaults(func=cmd_provision)
 
@@ -1710,8 +1804,10 @@ def build_parser() -> argparse.ArgumentParser:
     pt.add_argument("--wl-fragment-interval", default="10-20")
     pt.add_argument("--wl-xpadding", default="100-1000")
     pt.add_argument("--wl-sc-max-post", type=int, default=1000000)
+    pt.add_argument("--wl-sc-min-interval", type=int, default=30)
     pt.add_argument("--wl-download-domain", default="")
     pt.add_argument("--wl-download-path", default="")
+    pt.add_argument("--wl-cdn-fronts", default="")
     pt.add_argument("--insecure", action="store_true")
     pt.set_defaults(func=cmd_push_client_templates)
 

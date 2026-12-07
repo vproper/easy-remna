@@ -503,19 +503,22 @@ def write_cascade_whitelist() -> None:
   <line x1="568" y1="133" x2="642" y2="133" stroke="#38bdf8" stroke-width="2" marker-end="url(#ar-c)"/>
   <line x1="906" y1="133" x2="974" y2="133" stroke="#34d399" stroke-width="2" marker-end="url(#ar-g)"/>
 
-  <!-- Row B: CDN front -->
-  <rect x="36" y="182" width="1088" height="86" rx="10" fill="#10211c" stroke="#34d399" stroke-opacity="0.45"/>
-  <text x="54" y="204" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#6ee7b7">B · CDN / WAF-фронт (wl mode: cdn) — второй случайный путь XHTTP packet-up + Real-IP</text>
+  <!-- Row B: Single-VPS CDN front -->
+  <rect x="36" y="182" width="1088" height="86" rx="10" fill="#10211c" stroke="#34d399" stroke-opacity="0.5"/>
+  <text x="54" y="204" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#6ee7b7">B · Один зарубежный VPS за белым CDN (wl mode: cdn / single-cdn) — БЕЗ второго РФ-сервера · XHTTP packet-up · TTL=0</text>
   <rect x="54" y="216" width="150" height="38" rx="7" fill="#161b22" stroke="#475569"/>
-  <text x="129" y="239" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Клиент (+xmux)</text>
-  <rect x="278" y="216" width="290" height="38" rx="7" fill="#143026" stroke="#34d399"/>
-  <text x="423" y="239" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#d1fae5">Cloudflare / Белый CDN (+split DL)</text>
+  <text x="129" y="233" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="600" fill="#f8fafc">Клиент (+xmux)</text>
+  <text x="129" y="247" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#94a3b8">GET/POST + sub</text>
+  <rect x="274" y="216" width="302" height="38" rx="7" fill="#143026" stroke="#34d399"/>
+  <text x="425" y="233" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#d1fae5">VK / Yandex / EdgeCenter / Selectel</text>
+  <text x="425" y="247" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#86efac">+ Gcore / CF / Fastly / CloudFront · split DL</text>
   <rect x="646" y="216" width="260" height="38" rx="7" fill="#12273d" stroke="#38bdf8"/>
-  <text x="776" y="239" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#e0f2fe">Nginx Real-IP → XHTTP-CDN sock</text>
+  <text x="776" y="233" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#e0f2fe">Nginx (no-store, gzip off)</text>
+  <text x="776" y="247" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#7dd3fc">Real-IP + Origin-Verify → XHTTP sock</text>
   <rect x="978" y="216" width="128" height="38" rx="7" fill="#161b22" stroke="#475569"/>
   <text x="1042" y="239" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Интернет</text>
-  <line x1="204" y1="235" x2="274" y2="235" stroke="#34d399" stroke-width="2" marker-end="url(#ar-g)"/>
-  <line x1="568" y1="235" x2="642" y2="235" stroke="#34d399" stroke-width="2" marker-end="url(#ar-g)"/>
+  <line x1="204" y1="235" x2="270" y2="235" stroke="#34d399" stroke-width="2" marker-end="url(#ar-g)"/>
+  <line x1="576" y1="235" x2="642" y2="235" stroke="#34d399" stroke-width="2" marker-end="url(#ar-g)"/>
   <line x1="906" y1="235" x2="974" y2="235" stroke="#38bdf8" stroke-width="2" marker-end="url(#ar-c)"/>
 
   <!-- Row C: Multi-hop & Failover -->

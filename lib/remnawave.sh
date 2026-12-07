@@ -578,6 +578,10 @@ bootstrap_remnawave_via_api() {
         provision_args+=(--wl-cdn-xhttp-path "${WL_CDN_XHTTP_PATH}")
         [[ -n "${WL_CDN_DOMAIN:-}" ]] && provision_args+=(--wl-cdn-domain "${WL_CDN_DOMAIN}")
         [[ -n "${WL_CDN_SNI:-}" ]] && provision_args+=(--wl-cdn-sni "${WL_CDN_SNI}")
+        [[ -n "${WL_CDN_HOST_HEADER:-}" ]] && provision_args+=(--wl-cdn-host-header "${WL_CDN_HOST_HEADER}")
+        [[ -n "${WL_CDN_PROVIDER:-}" ]] && provision_args+=(--wl-cdn-provider "${WL_CDN_PROVIDER}")
+        local _cdn_ff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
+        [[ -f "$_cdn_ff" ]] && provision_args+=(--wl-cdn-fronts "$_cdn_ff")
     fi
 
     local prov_out
@@ -607,6 +611,7 @@ bootstrap_remnawave_via_api() {
         --wl-anti-dpi
         --wl-xpadding "${WL_XPADDING_BYTES:-100-1000}"
         --wl-sc-max-post "${WL_SC_MAX_POST_BYTES:-1000000}"
+        --wl-sc-min-interval "${WL_SC_MIN_INTERVAL_MS:-30}"
     )
     [[ "${WL_FRAGMENT:-false}" == "true" ]] && tpl_args+=(
         --wl-fragment
@@ -615,6 +620,8 @@ bootstrap_remnawave_via_api() {
     )
     [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && tpl_args+=(--wl-download-domain "${WL_DOWNLOAD_DOMAIN}")
     [[ -n "${WL_DOWNLOAD_PATH:-}" ]] && tpl_args+=(--wl-download-path "${WL_DOWNLOAD_PATH}")
+    local _tpl_ff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
+    [[ "${WL_CDN_ENABLED:-false}" == "true" && -f "$_tpl_ff" ]] && tpl_args+=(--wl-cdn-fronts "$_tpl_ff")
 
     python3 "${SCRIPT_DIR}/tools/remna_api.py" "${tpl_args[@]}" || \
         log_warn "Не все шаблоны удалось отправить по API, но все файлы сохранены локально в ${CLIENT_TEMPLATES_DIR}."

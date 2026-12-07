@@ -17,9 +17,18 @@ configure_fail2ban() {
     fi
     # Доверенные CIDR CDN/reverse-proxy (whitelist mode) — чтобы fail2ban никогда не забанил IP самого CDN!
     if [[ -s "${EASY_REMNA_ETC}/cdn-trusted-ips.list" ]]; then
-        local cdn_ips
-        cdn_ips="$(tr '\n' ' ' < "${EASY_REMNA_ETC}/cdn-trusted-ips.list" | sed 's/[[:space:]]*$//')"
-        [[ -n "$cdn_ips" ]] && ignore_ips="${ignore_ips} ${cdn_ips}"
+        local cdn_ips_block
+        cdn_ips_block="$(python3 - "${EASY_REMNA_ETC}/cdn-trusted-ips.list" <<'PYEOF'
+import sys
+from pathlib import Path
+items = [ln.strip() for ln in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if ln.strip()]
+lines = []
+for i in range(0, len(items), 8):
+    lines.append("    " + " ".join(items[i:i+8]))
+print("\n".join(lines))
+PYEOF
+        )"
+        [[ -n "$cdn_ips_block" ]] && ignore_ips="${ignore_ips}"$'\n'"${cdn_ips_block}"
     fi
 
     local r404="${F2B_404_MAXRETRY:-15}"

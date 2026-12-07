@@ -298,6 +298,19 @@ run_full_update() {
         log_ok "remnanode перезапущен для применения новых geodata."
     fi
 
+    # 7. Обновление доверенных IP-диапазонов активных CDN (чтобы fail2ban не забанил новый edge IP)
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" ]] && declare -F whitelist_write_realip_config >/dev/null 2>&1; then
+        local old_cdn_hash="" new_cdn_hash=""
+        [[ -f "${EASY_REMNA_ETC}/cdn-trusted-ips.list" ]] && old_cdn_hash="$(sha256sum "${EASY_REMNA_ETC}/cdn-trusted-ips.list" | awk '{print $1}')"
+        whitelist_write_realip_config || log_warn "Не удалось обновить списки IP CDN."
+        [[ -f "${EASY_REMNA_ETC}/cdn-trusted-ips.list" ]] && new_cdn_hash="$(sha256sum "${EASY_REMNA_ETC}/cdn-trusted-ips.list" | awk '{print $1}')"
+        if [[ -n "$new_cdn_hash" && "$old_cdn_hash" != "$new_cdn_hash" ]]; then
+            nginx -t >/dev/null 2>&1 && systemctl reload nginx 2>/dev/null || true
+            declare -F configure_fail2ban >/dev/null 2>&1 && configure_fail2ban || true
+            report+="• Диапазоны IP CDN обновлены\n"
+        fi
+    fi
+
     # Очистка старых неиспользуемых образов
     docker image prune -f >/dev/null 2>&1 || true
 

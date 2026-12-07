@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "providers": [
+    {
+      "id": "vk",
+      "name": "VK Cloud CDN",
+      "short_label": "VK",
+      "region": "RU",
+      "ru_whitelist_tier": "high",
+      "tier_label": "Высокая (РФ-облако / БС)",
+      "realip_header": "X-Forwarded-For",
+      "sc_max_post_bytes": 500000,
+      "sc_min_interval_ms": 35,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "https://mcs.mail.ru/app/",
+      "ip_sources": [
+        {
+          "type": "ripestat_asn",
+          "url": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS47764",
+          "note": "VK / Mail.ru Group"
+        },
+        {
+          "type": "ripestat_asn",
+          "url": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS47541",
+          "note": "VKontakte / VK Cloud"
+        },
+        {
+          "type": "ripestat_asn",
+          "url": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS211963",
+          "note": "VK Cloud Edge"
+        }
+      ],
+      "summary": "Российский CDN на базе VK Cloud (edge-узлы в РФ). Один из лучших вариантов для обхода мобильных/корпоративных БС с единственным зарубежным VPS.",
+      "notes": [
+        "Требуется собственный аккаунт VK Cloud (оплата по трафику). Убедитесь в соответствии правилам сервиса.",
+        "Используйте XHTTP mode=packet-up (HTTP/1.1 GET + POST чанки) — не требует WebSocket Upgrade.",
+        "Обязательно отключите кэширование (TTL = 0) для пути XHTTP, иначе туннель не заработает.",
+        "При проблемах с провайдером создайте 2-й резервный фронт (Yandex Cloud CDN или EdgeCenter) и добавьте через 'easy-remna whitelist cdn-add'."
+      ],
+      "setup_steps": [
+        "Откройте VK Cloud → CDN → «Создать CDN-ресурс» (https://mcs.mail.ru/app/).",
+        "Тип источника (Origin): «Указать свой источник» → адрес: {origin_domain}, протокол взаимодействия с источником: HTTPS (порт 443).",
+        "Персональный домен (CNAME): укажите {cdn_domain} и пропишите CNAME в вашем DNS на выданный технический домен VK CDN (либо используйте сам технический домен как {cdn_domain}).",
+        "SSL/TLS на стороне CDN: включите HTTPS (бесплатный Let's Encrypt от VK Cloud или свой сертификат для {cdn_domain}).",
+        "Заголовок Host к источнику (Origin Host Header): задайте «Свой» → {host_header_to_origin} (SNI к источнику: {origin_domain} — совпадает с Let's Encrypt на VPS).",
+        "Кэширование → Правила (Rules) → добавьте правило для пути «{cdn_path}*» (и «{cdn_path}»): Кэширование = ВЫКЛ / Не кэшировать (TTL = 0), игнорировать cookies = ВЫКЛ.",
+        "Дополнительно в настройках ресурса: включите HTTP/2, разрешите методы GET, HEAD, POST, OPTIONS; отключите Gzip/Brotli-сжатие на правиле «{cdn_path}*».",
+        "Таймауты к источнику (если доступны в тарифе): увеличьте до 60–300 сек.",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    },
+    {
+      "id": "yandex",
+      "name": "Yandex Cloud CDN",
+      "short_label": "Yandex",
+      "region": "RU",
+      "ru_whitelist_tier": "high",
+      "tier_label": "Высокая (РФ-облако / БС)",
+      "realip_header": "X-Forwarded-For",
+      "sc_max_post_bytes": 500000,
+      "sc_min_interval_ms": 35,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "https://console.yandex.cloud/",
+      "ip_sources": [
+        {
+          "type": "json_prefixes",
+          "url": "https://cloud-ip-ranges.com/download/yandex.json",
+          "note": "Yandex Cloud published ranges"
+        },
+        {
+          "type": "ripestat_asn",
+          "url": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS200350",
+          "note": "Yandex Cloud"
+        }
+      ],
+      "summary": "CDN от Yandex Cloud с edge-точками в РФ. Хорошо проходит белые списки, отлично работает в паре с VK Cloud CDN (включая split upload/download).",
+      "notes": [
+        "Требуется собственный аккаунт Yandex Cloud с активированным биллингом (CDN тарифицируется за ГБ). Проверьте условия использования.",
+        "В Yandex Cloud CDN поддерживается «Правило для пути» с отключением кэша (TTL = 0) и передача POST-запросов.",
+        "Можно комбинировать с VK CDN для асимметричного XHTTP (POST через VK, GET через Yandex)."
+      ],
+      "setup_steps": [
+        "Откройте Yandex Cloud → Cloud CDN → «Группы источников» → создайте источник: {origin_domain}:443.",
+        "Создайте CDN-ресурс → домен раздачи контента: {cdn_domain} (пропишите CNAME в DNS на выданную запись Yandex CDN).",
+        "Протокол обращения к источнику: HTTPS (порт 443), заголовок Host к источнику: {host_header_to_origin}.",
+        "Вкладка «SSL»: выпустите сертификат Let's Encrypt через Yandex Certificate Manager для {cdn_domain}.",
+        "Вкладка «Правила» → «Создать правило» → Шаблон пути: «{cdn_path}*» → Кэширование на CDN = «Не кэшировать» (TTL = 0), Кэширование в браузере = 0.",
+        "Вкладка «Оптимизация контента»: отключите сжатие (Gzip/Brotli) для правила «{cdn_path}*», чтобы не буферизовать поток XHTTP.",
+        "Разрешённые HTTP-методы: GET, HEAD, POST, OPTIONS; проброс X-Forwarded-For / Host включён.",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    },
+    {
+      "id": "edgecenter",
+      "name": "EdgeCenter CDN",
+      "short_label": "EdgeCenter",
+      "region": "RU",
+      "ru_whitelist_tier": "high",
+      "tier_label": "Высокая (РФ CDN / БС)",
+      "realip_header": "X-Forwarded-For",
+      "sc_max_post_bytes": 500000,
+      "sc_min_interval_ms": 30,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "https://auth.edgecenter.ru/",
+      "ip_sources": [
+        {
+          "type": "gcore_json",
+          "url": "https://api.edgecenter.ru/cdn/public-net-list",
+          "note": "EdgeCenter CDN edge IP list"
+        },
+        {
+          "type": "ripestat_asn",
+          "url": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS210756",
+          "note": "EdgeCenter ASN"
+        }
+      ],
+      "summary": "Российский CDN (бывший российский сегмент Gcore, часто используется VK/Yandex под капотом). Гибкие правила кэша, Origin headers и HTTP/2.",
+      "notes": [
+        "У EdgeCenter есть публичный JSON список edge-IP (подтягивается автоматически) + резервный RIPEstat AS210756.",
+        "Убедитесь, что для пути XHTTP отключено кэширование, Fetch compressed и Response slicing."
+      ],
+      "setup_steps": [
+        "Откройте EdgeCenter → CDN → «Создать CDN-ресурс» (https://auth.edgecenter.ru/).",
+        "Персональный домен: {cdn_domain} (настройте CNAME в DNS) и источник (Origin): {origin_domain}, протокол: HTTPS (443).",
+        "SSL: включите Let's Encrypt на edge для {cdn_domain}.",
+        "Опции → HTTP-заголовки → Изменить заголовок Host: {host_header_to_origin}.",
+        "Правила → «Создать правило» → Путь: «{cdn_path}*» → Кэширование в CDN = «Не кэшировать» (TTL = 0), кэширование в браузере = выкл.",
+        "В том же правиле отключите Gzip/Brotli, Large file delivery (Slicing) и включите HTTP-методы GET, HEAD, POST, OPTIONS.",
+        "Включите HTTP/2 (и Forward Host/X-Forwarded-For).",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    },
+    {
+      "id": "selectel",
+      "name": "Selectel CDN",
+      "short_label": "Selectel",
+      "region": "RU",
+      "ru_whitelist_tier": "high",
+      "tier_label": "Высокая (РФ-облако / БС)",
+      "realip_header": "X-Forwarded-For",
+      "sc_max_post_bytes": 500000,
+      "sc_min_interval_ms": 35,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "https://my.selectel.ru/",
+      "ip_sources": [
+        {
+          "type": "ripestat_asn",
+          "url": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS49505",
+          "note": "Selectel ASN"
+        }
+      ],
+      "summary": "CDN от Selectel (AS49505, РФ). Подходит как основной или резервный белый CDN-фронт.",
+      "notes": [
+        "В Selectel CDN можно выбрать провайдера сети (например Akamai/EdgeCenter/Selectel) — выбирайте российский сегмент для БС.",
+        "Если используются внешние edge-IP провайдера-партнёра, при необходимости добавьте их CIDR в WL_TRUSTED_PROXY_CIDRS."
+      ],
+      "setup_steps": [
+        "Откройте my.selectel.ru → CDN → «Создать CDN-ресурс».",
+        "Источник: {origin_domain} (HTTPS, порт 443). Домен раздачи: {cdn_domain} (пропишите CNAME).",
+        "Заголовок Host к источнику: {host_header_to_origin}. Выпустите Let's Encrypt SSL для {cdn_domain}.",
+        "Правила → добавьте правило для «{cdn_path}*»: Кэширование = отключено (TTL = 0), сжатие Gzip/Brotli = выкл.",
+        "Разрешите HTTP-методы GET, HEAD, POST, OPTIONS.",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    },
+    {
+      "id": "gcore",
+      "name": "Gcore CDN",
+      "short_label": "Gcore",
+      "region": "GLOBAL",
+      "ru_whitelist_tier": "medium",
+      "tier_label": "Средняя (глобальный CDN)",
+      "realip_header": "X-Forwarded-For",
+      "sc_max_post_bytes": 750000,
+      "sc_min_interval_ms": 30,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "https://portal.gcore.com/",
+      "ip_sources": [
+        {
+          "type": "gcore_json",
+          "url": "https://api.gcore.com/cdn/public-net-list",
+          "note": "Gcore official CDN edge IP list"
+        }
+      ],
+      "summary": "Глобальный CDN с бесплатным тарифом (1 ТБ/мес на Free) и официальным API списка IP. Полезен при мягких ограничениях и как зарубежный WAF-фронт.",
+      "notes": [
+        "При жёстких российских IP-белых списках предпочтительнее RU CDN (vk / yandex / edgecenter / selectel).",
+        "Список edge-IP автоматически обновляется с api.gcore.com/cdn/public-net-list."
+      ],
+      "setup_steps": [
+        "Откройте Gcore Portal → CDN → Create CDN resource.",
+        "Custom domain: {cdn_domain} (CNAME в DNS). Origin: {origin_domain}, Protocol: HTTPS (443).",
+        "SSL: Enable Let's Encrypt certificate for {cdn_domain}.",
+        "Options → Host header: {host_header_to_origin}.",
+        "Rules → Create rule for «{cdn_path}*»: Edge caching = Do not cache (TTL = 0), disable Gzip/Brotli and Large files slicing.",
+        "Enable HTTP methods: GET, HEAD, POST, OPTIONS.",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare CDN",
+      "short_label": "Cloudflare",
+      "region": "GLOBAL",
+      "ru_whitelist_tier": "medium",
+      "tier_label": "Средняя (часто режется ТСПУ в РФ)",
+      "realip_header": "CF-Connecting-IP",
+      "sc_max_post_bytes": 1000000,
+      "sc_min_interval_ms": 30,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "https://dash.cloudflare.com/",
+      "ip_sources": [
+        {
+          "type": "text_lines",
+          "url": "https://www.cloudflare.com/ips-v4",
+          "note": "Cloudflare IPv4"
+        },
+        {
+          "type": "text_lines",
+          "url": "https://www.cloudflare.com/ips-v6",
+          "note": "Cloudflare IPv6"
+        }
+      ],
+      "summary": "Бесплатный глобальный CDN/WAF. Отлично скрывает IP сервера, но на части операторов РФ замедляется/блокируется ТСПУ (ECH/16KB).",
+      "notes": [
+        "Включайте TLS SSL/TLS mode = Full (strict) — у сервера валидный ECDSA сертификат Let's Encrypt.",
+        "В РФ для жёстких БС используйте VK Cloud / Yandex / EdgeCenter CDN; Cloudflare держите как резерв."
+      ],
+      "setup_steps": [
+        "Откройте Cloudflare Dashboard → DNS → создайте A/CNAME запись для {cdn_domain} с включённым прокси (оранжевое облако).",
+        "SSL/TLS → Overview → выберите режим «Full (strict)».",
+        "Caching → Cache Rules → создайте правило: URI Path starts with «{cdn_path}» → Bypass cache.",
+        "Network → включите HTTP/2 (и gRPC/HTTP3 по желанию). Speed → Optimization → при необходимости отключите Rocket Loader.",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    },
+    {
+      "id": "fastly",
+      "name": "Fastly CDN",
+      "short_label": "Fastly",
+      "region": "GLOBAL",
+      "ru_whitelist_tier": "medium",
+      "tier_label": "Средняя (глобальный CDN)",
+      "realip_header": "Fastly-Client-IP",
+      "sc_max_post_bytes": 750000,
+      "sc_min_interval_ms": 30,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "https://manage.fastly.com/",
+      "ip_sources": [
+        {
+          "type": "fastly_json",
+          "url": "https://api.fastly.com/public-ip-list",
+          "note": "Fastly official public IP list"
+        }
+      ],
+      "summary": "Быстрый зарубежный edge-CDN с поддержкой streaming pass и официальным JSON списком IP.",
+      "notes": [
+        "В Fastly важно включить Action = Pass (без кэширования) для пути XHTTP.",
+        "Некоторые регионы требуют верификации аккаунта."
+      ],
+      "setup_steps": [
+        "Откройте manage.fastly.com → Create CDN Service.",
+        "Domain: {cdn_domain} (CNAME на Fastly). Origin Host: {origin_domain}, TLS = Yes, Port = 443, SNI = {origin_domain}.",
+        "Override Host header: {host_header_to_origin}.",
+        "Settings → Request Settings → Condition: req.url ~ \"^{cdn_path}\" → Action = Pass (bypass cache).",
+        "Отключите Gzip compression для пути «{cdn_path}*».",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    },
+    {
+      "id": "cloudfront",
+      "name": "AWS CloudFront",
+      "short_label": "CloudFront",
+      "region": "GLOBAL",
+      "ru_whitelist_tier": "medium",
+      "tier_label": "Средняя (глобальный CDN)",
+      "realip_header": "X-Forwarded-For",
+      "sc_max_post_bytes": 750000,
+      "sc_min_interval_ms": 30,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "https://console.aws.amazon.com/cloudfront/",
+      "ip_sources": [
+        {
+          "type": "aws_cloudfront",
+          "url": "https://ip-ranges.amazonaws.com/ip-ranges.json",
+          "note": "AWS ip-ranges.json (service=CLOUDFRONT)"
+        }
+      ],
+      "summary": "CDN Amazon Web Services (1 ТБ/мес Free Tier). Автоматическая выгрузка официальных диапазонов ip-ranges.json.",
+      "notes": [
+        "В CloudFront нужно явно разрешить методы GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE и выбрать CachingDisabled.",
+        "В РФ работает избирательно в зависимости от оператора и строгости БС."
+      ],
+      "setup_steps": [
+        "AWS Console → CloudFront → Create distribution.",
+        "Origin domain: {origin_domain}, Protocol: HTTPS only (port 443).",
+        "Alternate domain name (CNAME): {cdn_domain} + ACM TLS-сертификат в us-east-1 (или используйте выданный *.cloudfront.net как {cdn_domain}).",
+        "Behaviors → Create behavior → Path pattern: «{cdn_path}*» → Allowed HTTP methods: GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE.",
+        "Cache policy: CachingDisabled. Origin request policy: AllViewerExceptHostHeader (Host будет {origin_domain}). Compress objects automatically: No.",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    },
+    {
+      "id": "custom",
+      "name": "Custom CDN / Reverse-Proxy",
+      "short_label": "Custom",
+      "region": "ANY",
+      "ru_whitelist_tier": "custom",
+      "tier_label": "Зависит от вашего прокси/CDN",
+      "realip_header": "X-Forwarded-For",
+      "sc_max_post_bytes": 500000,
+      "sc_min_interval_ms": 30,
+      "xpadding_bytes": "100-1000",
+      "supports_origin_headers": true,
+      "dashboard_url": "",
+      "ip_sources": [],
+      "summary": "Любой сторонний CDN, WAF, API Gateway или собственный reverse-proxy (CDNvideo, NGENIX, DDoS-Guard, Timeweb/Cloud.ru LB и т.д.).",
+      "notes": [
+        "Укажите IP/CIDR вашего CDN/прокси в WL_TRUSTED_PROXY_CIDRS, чтобы fail2ban не забанил сам прокси.",
+        "Прокси обязан отключать буферизацию и кэширование (TTL = 0) для пути XHTTP."
+      ],
+      "setup_steps": [
+        "Направьте ваш CDN / reverse-proxy на origin: https://{origin_domain}:443 (SNI: {origin_domain}, Host: {host_header_to_origin}).",
+        "Включите HTTPS для клиентского домена {cdn_domain} и HTTP/2.",
+        "Отключите кэширование (TTL = 0), буферизацию ответов и Gzip/Brotli для префикса «{cdn_path}*».",
+        "Разрешите HTTP-методы GET, HEAD, POST, OPTIONS и увеличьте read/send timeout до 300–600 сек.",
+        "Добавьте IP/CIDR выходных узлов прокси: easy-remna whitelist enable --mode cdn --cdn-provider custom --trusted-cidrs \"<CIDR>\"",
+        "{origin_secret_step}",
+        "{proxy_sub_step}"
+      ]
+    }
+  ]
+}

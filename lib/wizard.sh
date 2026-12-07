@@ -187,6 +187,7 @@ _wiz_fill_randomized_defaults() {
     WL_MODE="${WL_MODE:-off}"
     WL_XPADDING_BYTES="${WL_XPADDING_BYTES:-100-1000}"
     WL_SC_MAX_POST_BYTES="${WL_SC_MAX_POST_BYTES:-1000000}"
+    WL_SC_MIN_INTERVAL_MS="${WL_SC_MIN_INTERVAL_MS:-30}"
     WL_FRAGMENT_LENGTH="${WL_FRAGMENT_LENGTH:-50-100}"
     WL_FRAGMENT_INTERVAL="${WL_FRAGMENT_INTERVAL:-10-20}"
     WL_HY2_SALAMANDER="${WL_HY2_SALAMANDER:-false}"
@@ -194,15 +195,17 @@ _wiz_fill_randomized_defaults() {
         anti-dpi)
             WL_ENABLED="true"; WL_ANTI_DPI="true"; WL_FRAGMENT="${WL_FRAGMENT:-true}"; WL_CDN_ENABLED="false"
             ;;
-        cdn)
+        cdn|single-cdn)
+            WL_MODE="cdn"
             WL_ENABLED="true"; WL_ANTI_DPI="true"; WL_FRAGMENT="${WL_FRAGMENT:-true}"; WL_CDN_ENABLED="true"
-            WL_CDN_PROVIDER="${WL_CDN_PROVIDER:-cloudflare}"
+            WL_CDN_PROVIDER="$(whitelist_resolve_cdn_provider "${WL_CDN_PROVIDER:-vk}" 2>/dev/null || echo custom)"
+            whitelist_apply_cdn_preset "$WL_CDN_PROVIDER" "false"
             WL_CDN_DOMAIN="${WL_CDN_DOMAIN:-$MAIN_DOMAIN}"
             WL_CDN_SNI="${WL_CDN_SNI:-$WL_CDN_DOMAIN}"
+            WL_CDN_HOST_HEADER="${WL_CDN_HOST_HEADER:-$WL_CDN_DOMAIN}"
+            WL_CDN_PROXY_SUB="${WL_CDN_PROXY_SUB:-false}"
+            WL_CDN_FRONTS_FILE="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
             [[ -z "${WL_CDN_XHTTP_PATH:-}" ]] && WL_CDN_XHTTP_PATH="$(gen_slug_path)"
-            if [[ -z "${WL_CDN_REALIP_HEADER:-}" ]]; then
-                [[ "$WL_CDN_PROVIDER" == "cloudflare" ]] && WL_CDN_REALIP_HEADER="CF-Connecting-IP" || WL_CDN_REALIP_HEADER="X-Forwarded-For"
-            fi
             ;;
         ru-bridge)
             WL_ENABLED="true"; WL_ANTI_DPI="true"; WL_FRAGMENT="${WL_FRAGMENT:-true}"
@@ -450,33 +453,53 @@ _wiz_step_6_whitelist() {
     cat <<'EOF'
   1) off       — Базовая конфигурация без доп. обфускации
   2) anti-dpi  — XHTTP padding + xmux-ротация (от 16–20 КБ заморозки) + TLS fragment
-  3) cdn       — anti-dpi + второй случайный путь XHTTP packet-up за CDN/WAF + Real-IP + split download
+  3) cdn       — ОДИН зарубежный VPS за белым CDN (VK Cloud / Yandex / EdgeCenter / Selectel / Gcore / CF / Fastly / CloudFront)
   4) ru-bridge — Пресет для входного РФ-моста (packet-up + anti-dpi + fragment до Exit)
 EOF
     local wc=""
     _wiz_read wc "Выберите режим [1-4]" "$rec_num"
     case "$wc" in
-        1|off)       WL_MODE="off" ;;
-        3|cdn)       WL_MODE="cdn" ;;
-        4|ru-bridge) WL_MODE="ru-bridge" ;;
-        *)           WL_MODE="anti-dpi" ;;
+        1|off)              WL_MODE="off" ;;
+        3|cdn|single-cdn)   WL_MODE="cdn" ;;
+        4|ru-bridge)        WL_MODE="ru-bridge" ;;
+        *)                  WL_MODE="anti-dpi" ;;
     esac
 
     if [[ "$WL_MODE" == "cdn" ]]; then
-        echo "  Провайдер CDN: 1) cloudflare (автозагрузка CIDR)  2) custom (свои IP/CIDR)"
+        printf '\n'
+        whitelist_print_cdn_menu
         local cp=""
-        _wiz_read cp "Выбор [1-2]" "1"
-        if [[ "$cp" == "2" ]]; then
-            WL_CDN_PROVIDER="custom"
+        while true; do
+            _wiz_read cp "Выберите провайдера CDN [1-9 или ID]" "${WL_CDN_PROVIDER:-1}"
+            local resolved_cp=""
+            resolved_cp="$(whitelist_resolve_cdn_provider "$cp" 2>/dev/null || true)"
+            if [[ -n "$resolved_cp" ]]; then
+                WL_CDN_PROVIDER="$resolved_cp"
+                break
+            fi
+            log_warn "Неизвестный провайдер '${cp}'. Введите число 1–9 или ID (vk, yandex, edgecenter, selectel, gcore, cloudflare, fastly, cloudfront, custom)."
+        done
+        whitelist_apply_cdn_preset "$WL_CDN_PROVIDER" "true"
+        if [[ "$WL_CDN_PROVIDER" == "custom" ]]; then
             _wiz_read WL_TRUSTED_PROXY_CIDRS "Доверенные IP/CIDR вашего прокси/CDN (через пробел)" "${WL_TRUSTED_PROXY_CIDRS:-}"
             _wiz_read WL_CDN_REALIP_HEADER "Заголовок реального IP" "${WL_CDN_REALIP_HEADER:-X-Forwarded-For}"
-        else
-            WL_CDN_PROVIDER="cloudflare"
-            WL_CDN_REALIP_HEADER="CF-Connecting-IP"
         fi
-        _wiz_read WL_CDN_DOMAIN "Домен/IP CDN-фронта (для клиентов)" "${WL_CDN_DOMAIN:-$MAIN_DOMAIN}"
+        _wiz_read WL_CDN_DOMAIN "Клиентский домен CDN-фронта (CNAME или тех. домен CDN)" "${WL_CDN_DOMAIN:-$MAIN_DOMAIN}"
+        WL_CDN_DOMAIN="${WL_CDN_DOMAIN#https://}"; WL_CDN_DOMAIN="${WL_CDN_DOMAIN#http://}"; WL_CDN_DOMAIN="${WL_CDN_DOMAIN%%/*}"
         _wiz_read WL_CDN_SNI "SNI CDN-фронта" "${WL_CDN_SNI:-$WL_CDN_DOMAIN}"
-        _wiz_read WL_DOWNLOAD_DOMAIN "Асимметричный split downloadSettings домен (Enter — не разделять)" "${WL_DOWNLOAD_DOMAIN:-}"
+        WL_CDN_HOST_HEADER="$WL_CDN_DOMAIN"
+        _wiz_yn "Открыть зеркало подписок через CDN (обновление подписок в режиме БС)?" "${WL_CDN_PROXY_SUB:-y}" \
+            && WL_CDN_PROXY_SUB="true" || WL_CDN_PROXY_SUB="false"
+        if _wiz_yn "Включить секретный Origin-Verify заголовок (прямые запросы мимо CDN → 404)?" "$([[ -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo y || echo n)"; then
+            [[ -z "${WL_CDN_ORIGIN_HEADER:-}" ]] && WL_CDN_ORIGIN_HEADER="X-Edge-$(gen_hex 2)"
+            [[ -z "${WL_CDN_ORIGIN_SECRET:-}" ]] && WL_CDN_ORIGIN_SECRET="$(gen_alnum 28)"
+        else
+            WL_CDN_ORIGIN_HEADER=""
+            WL_CDN_ORIGIN_SECRET=""
+        fi
+        _wiz_read WL_DOWNLOAD_DOMAIN "Асимметричный split downloadSettings домен (напр. 2-й CDN; Enter — не разделять)" "${WL_DOWNLOAD_DOMAIN:-}"
+        log_info "После установки готовая шпаргалка для ЛК ${WL_CDN_PROVIDER} (Origin, TTL=0, заголовки) сохранится в /etc/easy-remna/cdn-guide-*.txt."
+        log_info "Добавить резервный 2-й CDN (напр. Yandex/EdgeCenter) можно командой: sudo easy-remna whitelist cdn-add"
     fi
 
     if [[ "$WIZ_PROFILE" == "full" && "$WL_MODE" != "off" ]]; then
@@ -637,7 +660,11 @@ _wiz_print_summary() {
             "$([[ "$BLOCK_RU_ON_SERVER" == "true" ]] && echo 'BLOCK' || echo 'DIRECT')"
         printf '     Нода:                 %s (%s, внутр. порт %s)\n' "$NODE_NAME" "$NODE_COUNTRY" "$NODE_PORT"
         printf '  6. Обход БС / DPI:       %s' "$WL_MODE"
-        [[ "$WL_CDN_ENABLED" == "true" ]] && printf ' (CDN: %s, путь: %s)' "$WL_CDN_DOMAIN" "$WL_CDN_XHTTP_PATH"
+        if [[ "$WL_CDN_ENABLED" == "true" ]]; then
+            printf ' (CDN[%s]: %s, путь: %s, sub-mirror=%s%s)' \
+                "${WL_CDN_PROVIDER:-custom}" "$WL_CDN_DOMAIN" "$WL_CDN_XHTTP_PATH" "${WL_CDN_PROXY_SUB:-false}" \
+                "$([[ -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo ", origin-verify=${WL_CDN_ORIGIN_HEADER}" || echo '')"
+        fi
         [[ "$WL_HY2_SALAMANDER" == "true" ]] && printf ' [Salamander ВКЛ]'
         printf '\n'
     fi
@@ -679,10 +706,12 @@ _wiz_export_env_file() {
         NODE_COUNTRY NODE_NAME NODE_PORT NODE_SECRET_KEY
         SSH_PORT F2B_IGNORE_IPS
         F2B_404_MAXRETRY F2B_429_MAXRETRY F2B_503_MAXRETRY F2B_CHAIN_MAXRETRY
-        WL_ENABLED WL_MODE WL_ANTI_DPI WL_XPADDING_BYTES WL_SC_MAX_POST_BYTES
+        WL_ENABLED WL_MODE WL_ANTI_DPI WL_XPADDING_BYTES WL_SC_MAX_POST_BYTES WL_SC_MIN_INTERVAL_MS
         WL_FRAGMENT WL_FRAGMENT_LENGTH WL_FRAGMENT_INTERVAL
-        WL_CDN_ENABLED WL_CDN_PROVIDER WL_CDN_DOMAIN WL_CDN_SNI WL_CDN_XHTTP_PATH
-        WL_CDN_REALIP_HEADER WL_TRUSTED_PROXY_CIDRS WL_DOWNLOAD_DOMAIN WL_DOWNLOAD_PATH
+        WL_CDN_ENABLED WL_CDN_PROVIDER WL_CDN_DOMAIN WL_CDN_SNI WL_CDN_HOST_HEADER WL_CDN_XHTTP_PATH
+        WL_CDN_REALIP_HEADER WL_TRUSTED_PROXY_CIDRS WL_CDN_FRONTS_FILE
+        WL_CDN_ORIGIN_HEADER WL_CDN_ORIGIN_SECRET WL_CDN_PROXY_SUB
+        WL_DOWNLOAD_DOMAIN WL_DOWNLOAD_PATH
         WL_HY2_SALAMANDER WL_HY2_SALAMANDER_PASS
         AUTO_UPDATE_ENABLED AUTO_UPDATE_CALENDAR AUTO_UPDATE_XRAY_BINARY
         BACKUP_ENABLED BACKUP_CALENDAR BACKUP_DIR BACKUP_RETENTION_DAYS
@@ -798,9 +827,13 @@ _wiz_stage_self_cli() {
 }
 
 _wiz_stage_nginx_and_f2b() {
+    _wl_sync_primary_front
     whitelist_write_realip_config
     configure_nginx
     configure_fail2ban
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" ]]; then
+        whitelist_cdn_guide "all" "--quiet" || true
+    fi
 }
 
 _wiz_stage_panel_and_node() {
@@ -1060,10 +1093,12 @@ _wiz_snapshot_vars() {
         ENABLE_XHTTP XHTTP_MODE XHTTP_PATH
         ENABLE_HYSTERIA2 HY2_UDP_IDLE_TIMEOUT HY2_MASQ_TYPE
         BLOCK_RU_ON_SERVER BLOCK_TORRENT NODE_COUNTRY NODE_NAME NODE_PORT
-        WL_ENABLED WL_MODE WL_ANTI_DPI WL_XPADDING_BYTES WL_SC_MAX_POST_BYTES
+        WL_ENABLED WL_MODE WL_ANTI_DPI WL_XPADDING_BYTES WL_SC_MAX_POST_BYTES WL_SC_MIN_INTERVAL_MS
         WL_FRAGMENT WL_FRAGMENT_LENGTH WL_FRAGMENT_INTERVAL
-        WL_CDN_ENABLED WL_CDN_PROVIDER WL_CDN_DOMAIN WL_CDN_SNI WL_CDN_XHTTP_PATH
-        WL_CDN_REALIP_HEADER WL_TRUSTED_PROXY_CIDRS WL_DOWNLOAD_DOMAIN WL_DOWNLOAD_PATH
+        WL_CDN_ENABLED WL_CDN_PROVIDER WL_CDN_DOMAIN WL_CDN_SNI WL_CDN_HOST_HEADER WL_CDN_XHTTP_PATH
+        WL_CDN_REALIP_HEADER WL_TRUSTED_PROXY_CIDRS WL_CDN_FRONTS_FILE
+        WL_CDN_ORIGIN_HEADER WL_CDN_ORIGIN_SECRET WL_CDN_PROXY_SUB
+        WL_DOWNLOAD_DOMAIN WL_DOWNLOAD_PATH
         WL_HY2_SALAMANDER WL_HY2_SALAMANDER_PASS
         DECOY_THEME DECOY_LANG DECOY_SEED
         SSH_PORT F2B_IGNORE_IPS F2B_404_MAXRETRY F2B_429_MAXRETRY F2B_503_MAXRETRY F2B_CHAIN_MAXRETRY
@@ -1088,7 +1123,7 @@ from pathlib import Path
 
 secret_keys = {
     "CF_API_TOKEN", "PANEL_SECRET_KEY", "WL_HY2_SALAMANDER_PASS",
-    "BACKUP_ENCRYPT_PASS", "TG_BOT_TOKEN",
+    "WL_CDN_ORIGIN_SECRET", "BACKUP_ENCRYPT_PASS", "TG_BOT_TOKEN",
 }
 def load_kv(p):
     out = {}
@@ -1204,6 +1239,10 @@ _wiz_reconf_apply_xray() {
             prov_args+=(--wl-cdn-xhttp-path "${WL_CDN_XHTTP_PATH}")
             [[ -n "${WL_CDN_DOMAIN:-}" ]] && prov_args+=(--wl-cdn-domain "${WL_CDN_DOMAIN}")
             [[ -n "${WL_CDN_SNI:-}" ]] && prov_args+=(--wl-cdn-sni "${WL_CDN_SNI}")
+            [[ -n "${WL_CDN_HOST_HEADER:-}" ]] && prov_args+=(--wl-cdn-host-header "${WL_CDN_HOST_HEADER}")
+            [[ -n "${WL_CDN_PROVIDER:-}" ]] && prov_args+=(--wl-cdn-provider "${WL_CDN_PROVIDER}")
+            local _rff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
+            [[ -f "$_rff" ]] && prov_args+=(--wl-cdn-fronts "$_rff")
         fi
         python3 "${SCRIPT_DIR}/tools/remna_api.py" "${prov_args[@]}" >/dev/null || \
             log_warn "Не удалось обновить профиль по API; готовый JSON: ${out_profile}"
@@ -1221,6 +1260,7 @@ _wiz_reconf_apply_xray() {
             --wl-anti-dpi
             --wl-xpadding "${WL_XPADDING_BYTES:-100-1000}"
             --wl-sc-max-post "${WL_SC_MAX_POST_BYTES:-1000000}"
+            --wl-sc-min-interval "${WL_SC_MIN_INTERVAL_MS:-30}"
         )
         [[ "${WL_FRAGMENT:-false}" == "true" ]] && tpl_args+=(
             --wl-fragment
@@ -1229,6 +1269,8 @@ _wiz_reconf_apply_xray() {
         )
         [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && tpl_args+=(--wl-download-domain "${WL_DOWNLOAD_DOMAIN}")
         [[ -n "${WL_DOWNLOAD_PATH:-}" ]] && tpl_args+=(--wl-download-path "${WL_DOWNLOAD_PATH}")
+        local _rtff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
+        [[ "${WL_CDN_ENABLED:-false}" == "true" && -f "$_rtff" ]] && tpl_args+=(--wl-cdn-fronts "$_rtff")
         python3 "${SCRIPT_DIR}/tools/remna_api.py" "${tpl_args[@]}" || true
     fi
 }
@@ -1616,7 +1658,7 @@ cmd_reconfigure() {
             _wiz_run_stage "Переприменение фаервола UFW (${SSH_PORT}/tcp, 80/tcp, 443/tcp+udp)" configure_firewall
         fi
     fi
-    [[ "$dirty_realip" == "true" ]]    && _wiz_run_stage "Обновление доверенных CDN Real-IP CIDR" whitelist_write_realip_config
+    [[ "$dirty_realip" == "true" ]]    && _wiz_run_stage "Синхронизация CDN-фронтов и обновление доверенных CIDR" _wiz_reconf_sync_cdn
     [[ "$dirty_decoy" == "true" ]]     && _wiz_run_stage "Обновление сайта-заглушки '${DECOY_THEME}' (${DECOY_LANG})" \
         deploy_decoy_site "$DECOY_THEME" "$MAIN_DOMAIN" "$DECOY_LANG" "$DECOY_WEB_ROOT"
     [[ "$dirty_ssl" == "true" ]]       && _wiz_run_stage "Выпуск/обновление SSL Let's Encrypt" issue_ssl_certificates
@@ -1638,6 +1680,32 @@ cmd_reconfigure() {
         cat "$EASY_REMNA_CREDS"
     fi
     send_telegram_msg "🔧 <b>easy-remna</b>: донастройка <code>${MAIN_DOMAIN}</code> завершена за ${total_sec}с (${actions[*]:-config})."
+}
+
+_wiz_reconf_sync_cdn() {
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" && -n "${WL_CDN_DOMAIN:-}" ]]; then
+        local helper catalog ffile
+        helper="$(_wl_cdn_helper)"
+        catalog="$(_wl_cdn_catalog)"
+        ffile="$(_wl_fronts_file)"
+        WL_CDN_FRONTS_FILE="$ffile"
+        if [[ -f "$helper" && -f "$catalog" ]]; then
+            python3 "$helper" --catalog "$catalog" add-front \
+                --file "$ffile" \
+                --provider "${WL_CDN_PROVIDER:-custom}" \
+                --domain "$WL_CDN_DOMAIN" \
+                --sni "${WL_CDN_SNI:-$WL_CDN_DOMAIN}" \
+                --host-header "${WL_CDN_HOST_HEADER:-$WL_CDN_DOMAIN}" \
+                --origin-host "${MAIN_DOMAIN:-}" \
+                --sc-max-post "${WL_SC_MAX_POST_BYTES:-500000}" \
+                --download-domain "${WL_DOWNLOAD_DOMAIN:-}" \
+                --download-path "${WL_DOWNLOAD_PATH:-}" >/dev/null 2>&1 || true
+        fi
+    fi
+    whitelist_write_realip_config
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" ]]; then
+        whitelist_cdn_guide "all" "--quiet" || true
+    fi
 }
 
 _wiz_reconf_fw_panel() {
