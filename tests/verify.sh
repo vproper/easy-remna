@@ -740,7 +740,16 @@ subprocess.check_call([
 ])
 assert "reality" not in cdn_prof.read_text(encoding="utf-8").lower()
 
-m_hosts = []
+m_state = {
+    "nodes": [{"uuid": "node-1", "name": "Main-Node", "address": "127.0.0.1", "configProfile": {"activeConfigProfileUuid": "p1", "activeInbounds": ["ib-x", "ib-h"]}}],
+    "hosts": [
+        {"uuid": "h-old-bs", "remark": "DE XHTTP-CF [BS]", "inbound": {"configProfileInboundUuid": "ib-c"}},
+    ],
+    "squads": [{"uuid": "sq1", "name": "Default-Squad", "inbounds": ["ib-x", "ib-h"]}],
+    "deleted_hosts": [],
+    "patched_nodes": [],
+    "patched_hosts": [],
+}
 class CdnMock(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _send(self, code, obj):
@@ -753,8 +762,9 @@ class CdnMock(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p = self.path.split("?")[0]
         if p == "/api/config-profiles": self._send(200, {"configProfiles": []})
-        elif p == "/api/hosts": self._send(200, m_hosts)
-        elif p == "/api/internal-squads": self._send(200, {"internalSquads": [{"uuid": "sq1", "name": "Default-Squad"}]})
+        elif p == "/api/nodes": self._send(200, m_state["nodes"])
+        elif p == "/api/hosts": self._send(200, m_state["hosts"])
+        elif p == "/api/internal-squads": self._send(200, {"internalSquads": m_state["squads"]})
         else: self._send(200, {})
     def do_POST(self):
         p = self.path.split("?")[0]; b = self._read()
@@ -765,47 +775,127 @@ class CdnMock(http.server.BaseHTTPRequestHandler):
                 {"uuid": "ib-h", "tag": "HYSTERIA2-IN", "network": "hysteria"},
             ]})
         elif p == "/api/hosts":
-            m_hosts.append(b); self._send(201, b)
+            item = {"uuid": f"h-{len(m_state['hosts'])+1}", **b}
+            m_state["hosts"].append(item); self._send(201, item)
+        elif p == "/api/internal-squads":
+            sq = {"uuid": f"sq-{len(m_state['squads'])+1}", **b}
+            m_state["squads"].append(sq); self._send(201, sq)
         else: self._send(201, b)
     def do_PATCH(self):
-        self._send(200, self._read())
+        p = self.path.split("?")[0]; b = self._read()
+        if p.startswith("/api/nodes"):
+            m_state["patched_nodes"].append(b)
+        elif p.startswith("/api/hosts"):
+            m_state["patched_hosts"].append(b)
+            for h in m_state["hosts"]:
+                if h.get("uuid") == b.get("uuid"):
+                    h.update(b)
+        elif p.startswith("/api/internal-squads"):
+            for s in m_state["squads"]:
+                if s.get("uuid") == b.get("uuid"):
+                    s.update(b)
+        self._send(200, b)
+    def do_DELETE(self):
+        p = self.path.split("?")[0]
+        if p.startswith("/api/hosts/"):
+            hu = p.rsplit("/", 1)[-1]
+            m_state["deleted_hosts"].append(hu)
+            m_state["hosts"] = [h for h in m_state["hosts"] if h.get("uuid") != hu]
+            self._send(200, {"deleted": hu})
+        else:
+            self._send(404, {})
 
 msrv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), CdnMock)
 threading.Thread(target=msrv.serve_forever, daemon=True).start()
+mbase = f"http://127.0.0.1:{msrv.server_address[1]}"
 try:
-    subprocess.check_call([
+    # 1) Default-Squad (всем пользователям) + отдельный Anti-DPI connection + VK & Yandex CDN + удаление устаревшего h-old-bs
+    p_res = json.loads(subprocess.check_output([
         sys.executable, str(root / "tools/remna_api.py"), "provision",
-        "--url", f"http://127.0.0.1:{msrv.server_address[1]}", "--token", "tok",
+        "--url", mbase, "--token", "tok",
         "--profile-name", "p-cdn", "--profile-file", str(cdn_prof),
         "--domain", "origin.example.org", "--node-country", "DE",
         "--enable-xhttp", "--enable-hysteria2",
+        "--wl-antidpi-host", "--wl-sync-bs-hosts",
         "--wl-cdn-xhttp-path", "/media/a1b2-c3d4e5",
         "--wl-cdn-fronts", str(fronts_file),
-    ], stdout=subprocess.DEVNULL)
+    ], text=True))
+    assert p_res["bs_squad_mode"] == "default"
+    assert "h-old-bs" in m_state["deleted_hosts"], "Stale BS host must be removed!"
+    # Существующая нода обязана получить PATCH с новым ib-c в activeInbounds!
+    assert m_state["patched_nodes"], "Existing node must be PATCHed with new activeInbounds!"
+    assert set(m_state["patched_nodes"][-1]["configProfile"]["activeInbounds"]) == {"ib-x", "ib-c", "ib-h"}
+    # В Default-Squad включены все 3 инбаунда (отдельный БС connection виден всем)
+    assert set(m_state["squads"][0]["inbounds"]) == {"ib-x", "ib-c", "ib-h"}
+
+    by_remark = {h["remark"]: h for h in m_state["hosts"]}
+    assert {"DE XHTTP", "DE Hysteria2", "DE Обход БС · Anti-DPI", "DE Обход БС · VK CDN", "DE Обход БС · Yandex CDN"}.issubset(set(by_remark.keys())), list(by_remark.keys())
+    # КРИТИЧНО: клиентский Host обязан совпадать с доменом CDN, а НЕ с origin.example.org!
+    assert by_remark["DE Обход БС · VK CDN"]["host"] == "cdn-vk.example.org"
+    assert by_remark["DE Обход БС · Yandex CDN"]["host"] == "cdn-ya.example.org"
+    assert by_remark["DE Обход БС · VK CDN"]["xhttpExtraParams"]["scMaxEachPostBytes"] == 500000
+    assert by_remark["DE Обход БС · VK CDN"]["xhttpExtraParams"]["downloadSettings"]["address"] == "cdn-ya.example.org"
+    # Прямой DE XHTTP остаётся чистым (без xhttpExtraParams), а отдельный Anti-DPI connection — с xmux!
+    assert "xhttpExtraParams" not in by_remark["DE XHTTP"]
+    assert by_remark["DE Обход БС · Anti-DPI"]["xhttpExtraParams"]["xmux"]["cMaxReuseTimes"] == "16-32"
+
+    # 2) Режим --wl-separate-squad: Default-Squad без CDN, отдельный сквад 'Whitelist-Bypass' только с ib-c!
+    p_sep = json.loads(subprocess.check_output([
+        sys.executable, str(root / "tools/remna_api.py"), "provision",
+        "--url", mbase, "--token", "tok",
+        "--profile-name", "p-cdn", "--profile-file", str(cdn_prof),
+        "--domain", "origin.example.org", "--node-country", "DE",
+        "--enable-xhttp", "--enable-hysteria2",
+        "--wl-separate-squad", "--wl-sync-bs-hosts",
+        "--wl-cdn-xhttp-path", "/media/a1b2-c3d4e5",
+        "--wl-cdn-fronts", str(fronts_file),
+    ], text=True))
+    assert p_sep["bs_squad_mode"] == "separate" and p_sep["bs_squad_uuid"]
+    sq_by_name = {s["name"]: s for s in m_state["squads"]}
+    assert set(sq_by_name["Default-Squad"]["inbounds"]) == {"ib-x", "ib-h"}
+    assert sq_by_name["Whitelist-Bypass"]["inbounds"] == ["ib-c"]
+    assert m_state["patched_hosts"], "Existing CDN hosts must be updated via PATCH!"
 finally:
     msrv.shutdown()
-
-by_remark = {h["remark"]: h for h in m_hosts}
-assert "DE XHTTP-VK [BS]" in by_remark and "DE XHTTP-Yandex [BS]" in by_remark, list(by_remark.keys())
-# КРИТИЧНО: клиентский Host обязан совпадать с доменом CDN, а НЕ с origin.example.org!
-assert by_remark["DE XHTTP-VK [BS]"]["host"] == "cdn-vk.example.org"
-assert by_remark["DE XHTTP-Yandex [BS]"]["host"] == "cdn-ya.example.org"
-assert by_remark["DE XHTTP-VK [BS]"]["address"] == "cdn-vk.example.org"
 
 tpl_out = tmp / "cdn-tpls"
 subprocess.check_call([
     sys.executable, str(root / "tools/remna_api.py"), "push-client-templates",
     "--routing-lists", str(root / "config/routing-lists.json"),
-    "--server-domain", "origin.example.org", "--out-dir", str(tpl_out),
-    "--xhttp-path", "/media/a1b2-c3d4e5", "--wl-anti-dpi",
+    "--server-domain", "origin.example.org", "--node-country", "DE",
+    "--out-dir", str(tpl_out),
+    "--xhttp-path", "/media/a1b2-c3d4e5", "--direct-xhttp-path", "/assets/direct",
+    "--wl-anti-dpi", "--wl-antidpi-host",
     "--wl-cdn-fronts", str(fronts_file),
 ])
 pf_extra = json.loads((tpl_out / "whitelist-cdn-fronts-extra.json").read_text(encoding="utf-8"))
 assert len(pf_extra) == 2
 vk_entry = next(v for v in pf_extra.values() if v["provider"] == "vk")
+assert vk_entry["remark"] == "DE Обход БС · VK CDN"
 assert vk_entry["extra"]["scMaxEachPostBytes"] == 500000
 assert vk_entry["extra"]["scMinPostsIntervalMs"] == 35
 assert vk_entry["extra"]["downloadSettings"]["address"] == "cdn-ya.example.org"
+
+# Проверка DNS-маршрутизации кастомных CDN-доменов (через 77.88.8.8 БЕЗ !geoip:ru)
+xc = json.loads((tpl_out / "xray-client.json").read_text(encoding="utf-8"))
+cdn_dns = xc["dns"]["servers"][0]
+assert cdn_dns["address"] == "77.88.8.8" and "expectIPs" not in cdn_dns
+assert "full:cdn-vk.example.org" in cdn_dns["domains"] and "full:cdn-ya.example.org" in cdn_dns["domains"]
+sc = json.loads((tpl_out / "singbox-client.json").read_text(encoding="utf-8"))
+assert any(r.get("server") == "dns-direct" and "cdn-vk.example.org" in (r.get("domain") or []) for r in sc["dns"]["rules"])
+mc = (tpl_out / "mihomo-client.yaml").read_text(encoding="utf-8")
+assert "'cdn-vk.example.org': [77.88.8.8, 77.88.8.1]" in mc
+
+# Проверка готовых vless:// шаблонов в whitelist-bs-connections.txt
+bs_txt = (tpl_out / "whitelist-bs-connections.txt").read_text(encoding="utf-8")
+assert "vless://<USER_UUID>@cdn-vk.example.org:443?" in bs_txt
+assert "type=xhttp" in bs_txt and "mode=packet-up" in bs_txt
+assert "DE Обход БС · Anti-DPI" in bs_txt and "DE Обход БС · VK CDN" in bs_txt
+
+# Проверка наличия и полноты инструкции docs/CDN-SETUP.md
+doc_md = (root / "docs" / "CDN-SETUP.md").read_text(encoding="utf-8")
+for term in ("VK Cloud CDN", "Yandex Cloud CDN", "EdgeCenter CDN", "Selectel CDN", "Gcore CDN", "Cloudflare CDN", "Fastly CDN", "AWS CloudFront", "TTL = 0", "Whitelist-Bypass", "sub-preview"):
+    assert term in doc_md, f"Missing '{term}' in docs/CDN-SETUP.md"
 
 subprocess.check_call([
     sys.executable, str(root / "tools/cdn_helper.py"), "remove-front",
@@ -841,12 +931,13 @@ sn=\$(_nginx_collect_main_server_names)
 [[ \"\$sn\" == origin.example.org* && \"\$sn\" == *cdn-vk.example.org* ]]
 "
 
-# 12f. E2E тест мастера с выбором single-VPS VK Cloud CDN (режим 3 -> провайдер 1=vk)
+# 12f. E2E тест мастера с выбором single-VPS VK Cloud CDN (режим 3 -> провайдер 1=vk -> отдельный сквад 2)
 WIZ_CDN_OUT="${TMP}/wizard-vk-cdn.env"
 # Ввод: 1(быстрый), 1(single), origin.example.org, 1(rand sub), ""(email), 1(http01),
-#       3(cdn), 1(vk), cdn-vk.example.org, ""(sni=cdn-vk), y(proxy-sub), y(origin-secret), cdn-ya.example.org(split dl),
+#       3(cdn), 1(vk), cdn-vk.example.org, ""(sni=cdn-vk), y(proxy-sub), 2(separate squad Whitelist-Bypass),
+#       y(origin-secret), cdn-ya.example.org(split dl),
 #       0(decoy random), 1(en), n(no TG), y(save!)
-printf '1\n1\norigin.example.org\n1\n\n1\n3\n1\ncdn-vk.example.org\n\ny\ny\ncdn-ya.example.org\n0\n1\nn\ny\n' \
+printf '1\n1\norigin.example.org\n1\n\n1\n3\n1\ncdn-vk.example.org\n\ny\n2\ny\ncdn-ya.example.org\n0\n1\nn\ny\n' \
     | env -u SSH_CLIENT -u SSH_CONNECTION bash "${ROOT}/easy-remna.sh" wizard --offline-probe --save-only "$WIZ_CDN_OUT" >/dev/null
 bash -c "
 set -euo pipefail
@@ -854,7 +945,8 @@ source '${WIZ_CDN_OUT}'
 [[ \"\$WL_MODE\" == 'cdn' && \"\$WL_CDN_ENABLED\" == 'true' && \"\$WL_CDN_PROVIDER\" == 'vk' ]]
 [[ \"\$WL_CDN_DOMAIN\" == 'cdn-vk.example.org' && \"\$WL_CDN_HOST_HEADER\" == 'cdn-vk.example.org' ]]
 [[ \"\$WL_SC_MAX_POST_BYTES\" == '500000' && \"\$WL_SC_MIN_INTERVAL_MS\" == '35' ]]
-[[ \"\$WL_CDN_PROXY_SUB\" == 'true' && -n \"\$WL_CDN_ORIGIN_HEADER\" && \${#WL_CDN_ORIGIN_SECRET} -eq 28 ]]
+[[ \"\$WL_CDN_PROXY_SUB\" == 'true' && \"\$WL_SUB_SEPARATE_SQUAD\" == 'true' ]]
+[[ -n \"\$WL_CDN_ORIGIN_HEADER\" && \${#WL_CDN_ORIGIN_SECRET} -eq 28 ]]
 [[ \"\$WL_DOWNLOAD_DOMAIN\" == 'cdn-ya.example.org' ]]
 "
 echo "  [OK] Single-VPS CDN (9 пресетов, CIDR collapse, multi-CDN Hosts, Nginx anti-cache + Origin-Verify, wizard VK CDN) проверен!"

@@ -488,6 +488,104 @@ build_xray_profile_cli_args() {
     fi
 }
 
+# Единый сборщик аргументов 'remna_api.py provision' (заполняет массив REMNA_PROVISION_ARGS)
+build_remna_provision_args() {
+    local api_url="$1"
+    local token="$2"
+    local profile_file="$3"
+    local create_node="${4:-false}"
+    local sync_bs_hosts="${5:-true}"
+
+    REMNA_PROVISION_ARGS=(
+        provision
+        --url "$api_url"
+        --token "$token"
+        --profile-name "easy-remna-${MAIN_DOMAIN%%.*}"
+        --profile-file "$profile_file"
+        --domain "$MAIN_DOMAIN"
+        --xhttp-path "${XHTTP_PATH:-/assets/stream}"
+        --xhttp-mode "${XHTTP_MODE:-auto}"
+        --node-name "${NODE_NAME:-Main-Node}"
+        --node-address "127.0.0.1"
+        --node-port "${NODE_PORT:-2222}"
+        --node-country "${NODE_COUNTRY:-DE}"
+        --squad-name "Default-Squad"
+        --wl-xpadding "${WL_XPADDING_BYTES:-100-1000}"
+        --wl-sc-max-post "${WL_SC_MAX_POST_BYTES:-500000}"
+        --wl-sc-min-interval "${WL_SC_MIN_INTERVAL_MS:-30}"
+    )
+    [[ "$create_node" == "true" ]] && REMNA_PROVISION_ARGS+=(--create-node)
+    [[ "${ENABLE_XHTTP:-true}" == "true" ]] && REMNA_PROVISION_ARGS+=(--enable-xhttp)
+    [[ "${ENABLE_HYSTERIA2:-true}" == "true" ]] && REMNA_PROVISION_ARGS+=(--enable-hysteria2)
+    [[ "$sync_bs_hosts" == "true" ]] && REMNA_PROVISION_ARGS+=(--wl-sync-bs-hosts)
+
+    # Отдельный Anti-DPI connection в подписке (по умолчанию включён в режиме anti-dpi)
+    local want_antidpi="${WL_SUB_ANTIDPI_HOST:-}"
+    if [[ -z "$want_antidpi" && "${WL_MODE:-off}" == "anti-dpi" && "${WL_ANTI_DPI:-false}" == "true" ]]; then
+        want_antidpi="true"
+    fi
+    [[ "$want_antidpi" == "true" && "${WL_ANTI_DPI:-false}" == "true" ]] && REMNA_PROVISION_ARGS+=(--wl-antidpi-host)
+
+    # Отдельный(ые) CDN connection(ы) обхода БС в подписке
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" && -n "${WL_CDN_XHTTP_PATH:-}" ]]; then
+        REMNA_PROVISION_ARGS+=(--wl-cdn-xhttp-path "${WL_CDN_XHTTP_PATH}")
+        [[ -n "${WL_CDN_DOMAIN:-}" ]] && REMNA_PROVISION_ARGS+=(--wl-cdn-domain "${WL_CDN_DOMAIN}")
+        [[ -n "${WL_CDN_SNI:-}" ]] && REMNA_PROVISION_ARGS+=(--wl-cdn-sni "${WL_CDN_SNI}")
+        [[ -n "${WL_CDN_HOST_HEADER:-}" ]] && REMNA_PROVISION_ARGS+=(--wl-cdn-host-header "${WL_CDN_HOST_HEADER}")
+        [[ -n "${WL_CDN_PROVIDER:-}" ]] && REMNA_PROVISION_ARGS+=(--wl-cdn-provider "${WL_CDN_PROVIDER}")
+        [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && REMNA_PROVISION_ARGS+=(--wl-download-domain "${WL_DOWNLOAD_DOMAIN}")
+        [[ -n "${WL_DOWNLOAD_PATH:-}" ]] && REMNA_PROVISION_ARGS+=(--wl-download-path "${WL_DOWNLOAD_PATH}")
+        local _cdn_ff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
+        [[ -f "$_cdn_ff" ]] && REMNA_PROVISION_ARGS+=(--wl-cdn-fronts "$_cdn_ff")
+        [[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && REMNA_PROVISION_ARGS+=(--wl-separate-squad)
+    fi
+}
+
+# Единый сборщик аргументов 'remna_api.py push-client-templates' (заполняет массив REMNA_TPL_ARGS)
+build_remna_tpl_args() {
+    local routing_json="$1"
+    local out_dir="$2"
+    local api_url="${3:-}"
+    local token="${4:-}"
+
+    REMNA_TPL_ARGS=(
+        push-client-templates
+        --routing-lists "$routing_json"
+        --server-domain "$MAIN_DOMAIN"
+        --node-country "${NODE_COUNTRY:-DE}"
+        --out-dir "$out_dir"
+        --xhttp-path "${WL_CDN_XHTTP_PATH:-${XHTTP_PATH:-/assets/stream}}"
+        --direct-xhttp-path "${XHTTP_PATH:-/assets/stream}"
+    )
+    [[ -n "$api_url" && -n "$token" ]] && REMNA_TPL_ARGS+=(--url "$api_url" --token "$token")
+    if [[ "${WL_ANTI_DPI:-false}" == "true" ]]; then
+        REMNA_TPL_ARGS+=(
+            --wl-anti-dpi
+            --wl-xpadding "${WL_XPADDING_BYTES:-100-1000}"
+            --wl-sc-max-post "${WL_SC_MAX_POST_BYTES:-1000000}"
+            --wl-sc-min-interval "${WL_SC_MIN_INTERVAL_MS:-30}"
+        )
+        local want_antidpi="${WL_SUB_ANTIDPI_HOST:-}"
+        [[ -z "$want_antidpi" && "${WL_MODE:-off}" == "anti-dpi" ]] && want_antidpi="true"
+        [[ "$want_antidpi" == "true" ]] && REMNA_TPL_ARGS+=(--wl-antidpi-host)
+    fi
+    if [[ "${WL_FRAGMENT:-false}" == "true" ]]; then
+        REMNA_TPL_ARGS+=(
+            --wl-fragment
+            --wl-fragment-length "${WL_FRAGMENT_LENGTH:-50-100}"
+            --wl-fragment-interval "${WL_FRAGMENT_INTERVAL:-10-20}"
+        )
+    fi
+    [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && REMNA_TPL_ARGS+=(--wl-download-domain "${WL_DOWNLOAD_DOMAIN}")
+    [[ -n "${WL_DOWNLOAD_PATH:-}" ]] && REMNA_TPL_ARGS+=(--wl-download-path "${WL_DOWNLOAD_PATH}")
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" ]]; then
+        [[ -n "${WL_CDN_DOMAIN:-}" ]] && REMNA_TPL_ARGS+=(--wl-cdn-domain "${WL_CDN_DOMAIN}")
+        [[ -n "${WL_CDN_PROVIDER:-}" ]] && REMNA_TPL_ARGS+=(--wl-cdn-provider "${WL_CDN_PROVIDER}")
+        local _tpl_ff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
+        [[ -f "$_tpl_ff" ]] && REMNA_TPL_ARGS+=(--wl-cdn-fronts "$_tpl_ff")
+    fi
+}
+
 # Полная автоматическая инициализация панели, профиля, ноды, хостов, сквада и клиентских шаблонов через API
 bootstrap_remnawave_via_api() {
     log_step "Автонастройка Remnawave через REST API (XHTTP + Hysteria2, без Reality, RU + MAX routing)"
@@ -555,39 +653,16 @@ bootstrap_remnawave_via_api() {
         fi
     fi
 
-    # 5. Загружаем Config Profile, создаём Node (для single), Hosts, Internal Squad
-    local provision_args=(
-        provision
-        --url "$api_url"
-        --token "$REMNA_API_TOKEN"
-        --profile-name "easy-remna-${MAIN_DOMAIN%%.*}"
-        --profile-file "$generated_profile"
-        --domain "$MAIN_DOMAIN"
-        --xhttp-path "$XHTTP_PATH"
-        --xhttp-mode "${XHTTP_MODE:-auto}"
-        --node-name "${NODE_NAME:-Main-Node}"
-        --node-address "127.0.0.1"
-        --node-port "${NODE_PORT:-2222}"
-        --node-country "${NODE_COUNTRY:-DE}"
-        --squad-name "Default-Squad"
-    )
-    [[ "${ROLE:-single}" == "single" ]] && provision_args+=(--create-node)
-    [[ "${ENABLE_XHTTP:-true}" == "true" ]] && provision_args+=(--enable-xhttp)
-    [[ "${ENABLE_HYSTERIA2:-true}" == "true" ]] && provision_args+=(--enable-hysteria2)
-    if [[ "${WL_CDN_ENABLED:-false}" == "true" && -n "${WL_CDN_XHTTP_PATH:-}" ]]; then
-        provision_args+=(--wl-cdn-xhttp-path "${WL_CDN_XHTTP_PATH}")
-        [[ -n "${WL_CDN_DOMAIN:-}" ]] && provision_args+=(--wl-cdn-domain "${WL_CDN_DOMAIN}")
-        [[ -n "${WL_CDN_SNI:-}" ]] && provision_args+=(--wl-cdn-sni "${WL_CDN_SNI}")
-        [[ -n "${WL_CDN_HOST_HEADER:-}" ]] && provision_args+=(--wl-cdn-host-header "${WL_CDN_HOST_HEADER}")
-        [[ -n "${WL_CDN_PROVIDER:-}" ]] && provision_args+=(--wl-cdn-provider "${WL_CDN_PROVIDER}")
-        local _cdn_ff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
-        [[ -f "$_cdn_ff" ]] && provision_args+=(--wl-cdn-fronts "$_cdn_ff")
-    fi
+    # 5. Загружаем Config Profile, создаём/обновляем Node (для single), Hosts (вкл. отдельные БС connection'ы), Internal Squads
+    local _create_node="false"
+    [[ "${ROLE:-single}" == "single" ]] && _create_node="true"
+    build_remna_provision_args "$api_url" "$REMNA_API_TOKEN" "$generated_profile" "$_create_node" "true"
 
     local prov_out
-    if prov_out="$(python3 "${SCRIPT_DIR}/tools/remna_api.py" "${provision_args[@]}")"; then
+    if prov_out="$(python3 "${SCRIPT_DIR}/tools/remna_api.py" "${REMNA_PROVISION_ARGS[@]}")"; then
         CONFIG_PROFILE_UUID="$(jq -r '.profile_uuid // empty' <<< "$prov_out")"
         INTERNAL_SQUAD_UUID="$(jq -r '.squad_uuid // empty' <<< "$prov_out")"
+        WL_BS_SQUAD_UUID="$(jq -r '.bs_squad_uuid // empty' <<< "$prov_out")"
         XHTTP_INBOUND_UUID="$(jq -r '.xhttp_inbound_uuid // empty' <<< "$prov_out")"
         HY2_INBOUND_UUID="$(jq -r '.hy2_inbound_uuid // empty' <<< "$prov_out")"
         save_config
@@ -597,33 +672,9 @@ bootstrap_remnawave_via_api() {
     fi
 
     # 6. Генерация и загрузка клиентских шаблонов маршрутизации
-    #    (RU -> DIRECT, MAX -> BLOCK [высший приоритет!], остальное -> PROXY)
-    local tpl_args=(
-        push-client-templates
-        --url "$api_url"
-        --token "$REMNA_API_TOKEN"
-        --routing-lists "$routing_json"
-        --server-domain "$MAIN_DOMAIN"
-        --out-dir "$CLIENT_TEMPLATES_DIR"
-        --xhttp-path "${WL_CDN_XHTTP_PATH:-${XHTTP_PATH:-/assets/stream}}"
-    )
-    [[ "${WL_ANTI_DPI:-false}" == "true" ]] && tpl_args+=(
-        --wl-anti-dpi
-        --wl-xpadding "${WL_XPADDING_BYTES:-100-1000}"
-        --wl-sc-max-post "${WL_SC_MAX_POST_BYTES:-1000000}"
-        --wl-sc-min-interval "${WL_SC_MIN_INTERVAL_MS:-30}"
-    )
-    [[ "${WL_FRAGMENT:-false}" == "true" ]] && tpl_args+=(
-        --wl-fragment
-        --wl-fragment-length "${WL_FRAGMENT_LENGTH:-50-100}"
-        --wl-fragment-interval "${WL_FRAGMENT_INTERVAL:-10-20}"
-    )
-    [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && tpl_args+=(--wl-download-domain "${WL_DOWNLOAD_DOMAIN}")
-    [[ -n "${WL_DOWNLOAD_PATH:-}" ]] && tpl_args+=(--wl-download-path "${WL_DOWNLOAD_PATH}")
-    local _tpl_ff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
-    [[ "${WL_CDN_ENABLED:-false}" == "true" && -f "$_tpl_ff" ]] && tpl_args+=(--wl-cdn-fronts "$_tpl_ff")
-
-    python3 "${SCRIPT_DIR}/tools/remna_api.py" "${tpl_args[@]}" || \
+    #    (RU -> DIRECT, MAX -> BLOCK [высший приоритет!], остальное -> PROXY, DNS CDN -> 77.88.8.8)
+    build_remna_tpl_args "$routing_json" "$CLIENT_TEMPLATES_DIR" "$api_url" "$REMNA_API_TOKEN"
+    python3 "${SCRIPT_DIR}/tools/remna_api.py" "${REMNA_TPL_ARGS[@]}" || \
         log_warn "Не все шаблоны удалось отправить по API, но все файлы сохранены локально в ${CLIENT_TEMPLATES_DIR}."
 
     log_ok "Клиентские шаблоны маршрутизации (Xray JSON, Sing-box 1.12+, Mihomo YAML, Happ deep-link) готовы в ${CLIENT_TEMPLATES_DIR}."

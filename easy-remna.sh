@@ -128,10 +128,11 @@ usage() {
 
   easy-remna whitelist check                 Оценить применимость обхода БС на этом сервере (ASN/страна)
   easy-remna whitelist cdn-providers         Список 9 пресетов CDN (VK Cloud, Yandex, EdgeCenter, Selectel, Gcore, CF, Fastly, CloudFront, custom)
-  easy-remna whitelist enable [--mode anti-dpi|cdn|single-cdn|ru-bridge] [--cdn-provider <id>] [--cdn-domain <d>] [--origin-secret] [--proxy-sub] [--download-domain <d>] [--fragment] [--salamander]
-  easy-remna whitelist cdn-add --provider <id> --domain <cdn-dom> [--sni <sni>] [--download-domain <d>] [--origin-secret] [--proxy-sub]
-  easy-remna whitelist cdn-remove <tag|dom>  Удалить CDN-фронт
+  easy-remna whitelist enable [--mode anti-dpi|cdn|single-cdn|ru-bridge] [--cdn-provider <id>] [--cdn-domain <d>] [--remark <name>] [--separate-squad|--all-users] [--origin-secret] [--proxy-sub] [--with-antidpi-conn] [--download-domain <d>] [--fragment] [--salamander]
+  easy-remna whitelist cdn-add --provider <id> --domain <cdn-dom> [--remark <name>] [--sni <sni>] [--download-domain <d>] [--separate-squad|--all-users] [--origin-secret] [--proxy-sub]
+  easy-remna whitelist cdn-remove <tag|dom>  Удалить CDN-фронт и его connection из подписки
   easy-remna whitelist cdn-list              Список настроенных CDN-фронтов (мульти-CDN на одном VPS)
+  easy-remna whitelist sub-preview           Показать отдельные подключения (connections) в подписке + vless://
   easy-remna whitelist cdn-guide [id|all]    Пошаговая шпаргалка настройки ЛК CDN (Origin, TTL=0, заголовки)
   easy-remna whitelist cdn-test              Проверить HTTPS и Cache-Control: no-store через каждый CDN
   easy-remna whitelist update-cdn-ips [id]   Обновить доверенные CIDR всех активных CDN (алиас: update-cf-ips)
@@ -233,6 +234,9 @@ CDN packet-up путь:  $([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && echo "$
 CDN Origin-Verify:   $([[ -n "${WL_CDN_ORIGIN_HEADER:-}" && -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo "${WL_CDN_ORIGIN_HEADER}: ${WL_CDN_ORIGIN_SECRET}" || echo "выкл")
 CDN зеркало подп.:   $([[ "${WL_CDN_ENABLED:-false}" == "true" && "${WL_CDN_PROXY_SUB:-false}" == "true" && -n "$sp" ]] && echo "https://${WL_CDN_DOMAIN:-$MAIN_DOMAIN}/${sp}/<shortUuid> (TTL=0)" || echo "выкл")
 CDN шпаргалка ЛК:    $([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && echo "${EASY_REMNA_ETC}/cdn-guide-*.txt (команда: easy-remna whitelist cdn-guide)" || echo "—")
+Выдача в подписке:   $([[ "${WL_CDN_ENABLED:-false}" == "true" ]] && ([[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && echo "отдельный connection в скваде 'Whitelist-Bypass' (выборочно)" || echo "отдельный connection в Default-Squad (сразу у всех)") || ([[ "${WL_MODE:-off}" == "anti-dpi" ]] && echo "отдельный connection '${NODE_COUNTRY:-DE} Обход БС · Anti-DPI'" || echo "—"))
+Предпросмотр подп.:  easy-remna whitelist sub-preview  (${CLIENT_TEMPLATES_DIR}/whitelist-bs-connections.txt)
+Полный гайд CDN:     ${EASY_REMNA_HOME}/docs/CDN-SETUP.md
 Split download:      ${WL_DOWNLOAD_DOMAIN:-отключён}
 Hy2 Salamander:      $([[ "${WL_HY2_SALAMANDER:-false}" == "true" ]] && echo "вкл (pass: ${WL_HY2_SALAMANDER_PASS:-—})" || echo "выкл (HTTP/3 заглушка активна)")
 Extra JSON (клиент): ${CLIENT_TEMPLATES_DIR}/whitelist-xhttp-extra.json
@@ -488,6 +492,7 @@ cmd_install() {
         case "$WL_MODE" in
             anti-dpi)
                 WL_ENABLED="true"; WL_ANTI_DPI="true"; WL_FRAGMENT="${WL_FRAGMENT:-true}"; WL_CDN_ENABLED="false"
+                WL_SUB_ANTIDPI_HOST="${WL_SUB_ANTIDPI_HOST:-true}"
                 ;;
             cdn|single-cdn)
                 WL_MODE="cdn"
@@ -503,6 +508,7 @@ cmd_install() {
                 prompt_val WL_CDN_SNI "SNI CDN-фронта" "${WL_CDN_SNI:-$WL_CDN_DOMAIN}"
                 WL_CDN_HOST_HEADER="${WL_CDN_HOST_HEADER:-$WL_CDN_DOMAIN}"
                 WL_CDN_PROXY_SUB="${WL_CDN_PROXY_SUB:-false}"
+                WL_SUB_SEPARATE_SQUAD="${WL_SUB_SEPARATE_SQUAD:-false}"
                 WL_CDN_FRONTS_FILE="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
                 if [[ "$WL_CDN_PROVIDER" == "custom" ]]; then
                     prompt_val WL_TRUSTED_PROXY_CIDRS "Доверенные IP/CIDR прокси/CDN (через пробел)" "${WL_TRUSTED_PROXY_CIDRS:-}"
@@ -895,7 +901,7 @@ EOF
                 echo "a) Проверка применимости (ASN)  b) Включить / настроить  c) Статус"
                 echo "d) Список 9 пресетов CDN        e) Добавить CDN-фронт    f) Список CDN-фронтов"
                 echo "g) Удалить CDN-фронт            h) Шпаргалка ЛК CDN      i) Тест CDN (HTTPS/no-cache)"
-                echo "j) Обновить CIDR всех CDN       k) Отключить обход БС"
+                echo "j) Обновить CIDR всех CDN       k) Подключения в подписке (sub-preview)  l) Отключить"
                 read -r -p "> " sub
                 case "$sub" in
                     a) whitelist_check ;;
@@ -908,7 +914,8 @@ EOF
                     h) whitelist_cdn_guide all ;;
                     i) whitelist_cdn_test ;;
                     j) whitelist_update_cdn_ips ;;
-                    k) whitelist_disable ;;
+                    k) whitelist_sub_preview ;;
+                    l) whitelist_disable ;;
                 esac
                 ;;
             13) cmd_status; printf '\n'; cmd_doctor || true ;;
@@ -1122,11 +1129,12 @@ main() {
                 cdn-add)                 require_root; whitelist_cdn_add "$@" ;;
                 cdn-remove|cdn-del)      require_root; whitelist_cdn_remove "${1:-}" ;;
                 cdn-list)                require_root; whitelist_cdn_list ;;
+                sub-preview|preview)     require_root; whitelist_sub_preview ;;
                 cdn-guide)               require_root; whitelist_cdn_guide "${1:-all}" ;;
                 cdn-test)                require_root; whitelist_cdn_test ;;
                 update-cdn-ips)          require_root; whitelist_update_cdn_ips "${1:-}" ;;
                 update-cf-ips)           require_root; whitelist_update_cdn_ips "cloudflare" ;;
-                *) die "Использование: easy-remna whitelist {check|cdn-providers|enable|disable|apply|status|cdn-add|cdn-remove|cdn-list|cdn-guide|cdn-test|update-cdn-ips|update-cf-ips}" ;;
+                *) die "Использование: easy-remna whitelist {check|cdn-providers|enable|disable|apply|status|cdn-add|cdn-remove|cdn-list|sub-preview|cdn-guide|cdn-test|update-cdn-ips|update-cf-ips}" ;;
             esac
             ;;
 

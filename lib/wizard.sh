@@ -194,6 +194,7 @@ _wiz_fill_randomized_defaults() {
     case "$WL_MODE" in
         anti-dpi)
             WL_ENABLED="true"; WL_ANTI_DPI="true"; WL_FRAGMENT="${WL_FRAGMENT:-true}"; WL_CDN_ENABLED="false"
+            WL_SUB_ANTIDPI_HOST="${WL_SUB_ANTIDPI_HOST:-true}"
             ;;
         cdn|single-cdn)
             WL_MODE="cdn"
@@ -204,6 +205,7 @@ _wiz_fill_randomized_defaults() {
             WL_CDN_SNI="${WL_CDN_SNI:-$WL_CDN_DOMAIN}"
             WL_CDN_HOST_HEADER="${WL_CDN_HOST_HEADER:-$WL_CDN_DOMAIN}"
             WL_CDN_PROXY_SUB="${WL_CDN_PROXY_SUB:-false}"
+            WL_SUB_SEPARATE_SQUAD="${WL_SUB_SEPARATE_SQUAD:-false}"
             WL_CDN_FRONTS_FILE="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
             [[ -z "${WL_CDN_XHTTP_PATH:-}" ]] && WL_CDN_XHTTP_PATH="$(gen_slug_path)"
             ;;
@@ -490,6 +492,12 @@ EOF
         WL_CDN_HOST_HEADER="$WL_CDN_DOMAIN"
         _wiz_yn "Открыть зеркало подписок через CDN (обновление подписок в режиме БС)?" "${WL_CDN_PROXY_SUB:-y}" \
             && WL_CDN_PROXY_SUB="true" || WL_CDN_PROXY_SUB="false"
+        echo "  Кому выдавать отдельное подключение 'Обход БС · CDN' в подписке?"
+        echo "    1) Всем пользователям (в Default-Squad, рядом с обычными XHTTP и Hy2) [по умолчанию]"
+        echo "    2) Выборочно (отдельный сквад Whitelist-Bypass — экономит платный трафик RU CDN)"
+        local sq_ch=""
+        _wiz_read sq_ch "Выбор [1-2]" "$([[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && echo 2 || echo 1)"
+        [[ "$sq_ch" == "2" ]] && WL_SUB_SEPARATE_SQUAD="true" || WL_SUB_SEPARATE_SQUAD="false"
         if _wiz_yn "Включить секретный Origin-Verify заголовок (прямые запросы мимо CDN → 404)?" "$([[ -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo y || echo n)"; then
             [[ -z "${WL_CDN_ORIGIN_HEADER:-}" ]] && WL_CDN_ORIGIN_HEADER="X-Edge-$(gen_hex 2)"
             [[ -z "${WL_CDN_ORIGIN_SECRET:-}" ]] && WL_CDN_ORIGIN_SECRET="$(gen_alnum 28)"
@@ -661,9 +669,13 @@ _wiz_print_summary() {
         printf '     Нода:                 %s (%s, внутр. порт %s)\n' "$NODE_NAME" "$NODE_COUNTRY" "$NODE_PORT"
         printf '  6. Обход БС / DPI:       %s' "$WL_MODE"
         if [[ "$WL_CDN_ENABLED" == "true" ]]; then
-            printf ' (CDN[%s]: %s, путь: %s, sub-mirror=%s%s)' \
-                "${WL_CDN_PROVIDER:-custom}" "$WL_CDN_DOMAIN" "$WL_CDN_XHTTP_PATH" "${WL_CDN_PROXY_SUB:-false}" \
+            printf ' (CDN[%s]: %s, отд. connection: %s, sub-mirror=%s%s)' \
+                "${WL_CDN_PROVIDER:-custom}" "$WL_CDN_DOMAIN" \
+                "$([[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && echo 'сквад Whitelist-Bypass' || echo 'всем в подписке')" \
+                "${WL_CDN_PROXY_SUB:-false}" \
                 "$([[ -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo ", origin-verify=${WL_CDN_ORIGIN_HEADER}" || echo '')"
+        elif [[ "$WL_MODE" == "anti-dpi" ]]; then
+            printf ' (отд. connection: Обход БС · Anti-DPI)'
         fi
         [[ "$WL_HY2_SALAMANDER" == "true" ]] && printf ' [Salamander ВКЛ]'
         printf '\n'
@@ -711,6 +723,7 @@ _wiz_export_env_file() {
         WL_CDN_ENABLED WL_CDN_PROVIDER WL_CDN_DOMAIN WL_CDN_SNI WL_CDN_HOST_HEADER WL_CDN_XHTTP_PATH
         WL_CDN_REALIP_HEADER WL_TRUSTED_PROXY_CIDRS WL_CDN_FRONTS_FILE
         WL_CDN_ORIGIN_HEADER WL_CDN_ORIGIN_SECRET WL_CDN_PROXY_SUB
+        WL_SUB_SEPARATE_SQUAD WL_SUB_ANTIDPI_HOST
         WL_DOWNLOAD_DOMAIN WL_DOWNLOAD_PATH
         WL_HY2_SALAMANDER WL_HY2_SALAMANDER_PASS
         AUTO_UPDATE_ENABLED AUTO_UPDATE_CALENDAR AUTO_UPDATE_XRAY_BINARY
@@ -1098,6 +1111,7 @@ _wiz_snapshot_vars() {
         WL_CDN_ENABLED WL_CDN_PROVIDER WL_CDN_DOMAIN WL_CDN_SNI WL_CDN_HOST_HEADER WL_CDN_XHTTP_PATH
         WL_CDN_REALIP_HEADER WL_TRUSTED_PROXY_CIDRS WL_CDN_FRONTS_FILE
         WL_CDN_ORIGIN_HEADER WL_CDN_ORIGIN_SECRET WL_CDN_PROXY_SUB
+        WL_SUB_SEPARATE_SQUAD WL_SUB_ANTIDPI_HOST
         WL_DOWNLOAD_DOMAIN WL_DOWNLOAD_PATH
         WL_HY2_SALAMANDER WL_HY2_SALAMANDER_PASS
         DECOY_THEME DECOY_LANG DECOY_SEED
@@ -1218,60 +1232,12 @@ _wiz_reconf_apply_xray() {
 
     local api_url="${REMNA_API_URL:-http://127.0.0.1:3000}"
     if [[ -n "${REMNA_API_TOKEN:-}" ]]; then
-        local prov_args=(
-            provision
-            --url "$api_url"
-            --token "$REMNA_API_TOKEN"
-            --profile-name "easy-remna-${MAIN_DOMAIN%%.*}"
-            --profile-file "$out_profile"
-            --domain "$MAIN_DOMAIN"
-            --xhttp-path "${XHTTP_PATH:-/assets/stream}"
-            --xhttp-mode "${XHTTP_MODE:-auto}"
-            --node-name "${NODE_NAME:-Main-Node}"
-            --node-address "127.0.0.1"
-            --node-port "${NODE_PORT:-2222}"
-            --node-country "${NODE_COUNTRY:-DE}"
-            --squad-name "Default-Squad"
-        )
-        [[ "${ENABLE_XHTTP:-true}" == "true" ]] && prov_args+=(--enable-xhttp)
-        [[ "${ENABLE_HYSTERIA2:-true}" == "true" ]] && prov_args+=(--enable-hysteria2)
-        if [[ "${WL_CDN_ENABLED:-false}" == "true" && -n "${WL_CDN_XHTTP_PATH:-}" ]]; then
-            prov_args+=(--wl-cdn-xhttp-path "${WL_CDN_XHTTP_PATH}")
-            [[ -n "${WL_CDN_DOMAIN:-}" ]] && prov_args+=(--wl-cdn-domain "${WL_CDN_DOMAIN}")
-            [[ -n "${WL_CDN_SNI:-}" ]] && prov_args+=(--wl-cdn-sni "${WL_CDN_SNI}")
-            [[ -n "${WL_CDN_HOST_HEADER:-}" ]] && prov_args+=(--wl-cdn-host-header "${WL_CDN_HOST_HEADER}")
-            [[ -n "${WL_CDN_PROVIDER:-}" ]] && prov_args+=(--wl-cdn-provider "${WL_CDN_PROVIDER}")
-            local _rff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
-            [[ -f "$_rff" ]] && prov_args+=(--wl-cdn-fronts "$_rff")
-        fi
-        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${prov_args[@]}" >/dev/null || \
+        build_remna_provision_args "$api_url" "$REMNA_API_TOKEN" "$out_profile" "false" "true"
+        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${REMNA_PROVISION_ARGS[@]}" >/dev/null || \
             log_warn "Не удалось обновить профиль по API; готовый JSON: ${out_profile}"
 
-        local tpl_args=(
-            push-client-templates
-            --url "$api_url"
-            --token "$REMNA_API_TOKEN"
-            --routing-lists "$routing_json"
-            --server-domain "$MAIN_DOMAIN"
-            --out-dir "$CLIENT_TEMPLATES_DIR"
-            --xhttp-path "${WL_CDN_XHTTP_PATH:-${XHTTP_PATH:-/assets/stream}}"
-        )
-        [[ "${WL_ANTI_DPI:-false}" == "true" ]] && tpl_args+=(
-            --wl-anti-dpi
-            --wl-xpadding "${WL_XPADDING_BYTES:-100-1000}"
-            --wl-sc-max-post "${WL_SC_MAX_POST_BYTES:-1000000}"
-            --wl-sc-min-interval "${WL_SC_MIN_INTERVAL_MS:-30}"
-        )
-        [[ "${WL_FRAGMENT:-false}" == "true" ]] && tpl_args+=(
-            --wl-fragment
-            --wl-fragment-length "${WL_FRAGMENT_LENGTH:-50-100}"
-            --wl-fragment-interval "${WL_FRAGMENT_INTERVAL:-10-20}"
-        )
-        [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && tpl_args+=(--wl-download-domain "${WL_DOWNLOAD_DOMAIN}")
-        [[ -n "${WL_DOWNLOAD_PATH:-}" ]] && tpl_args+=(--wl-download-path "${WL_DOWNLOAD_PATH}")
-        local _rtff="${WL_CDN_FRONTS_FILE:-${EASY_REMNA_ETC}/cdn-fronts.json}"
-        [[ "${WL_CDN_ENABLED:-false}" == "true" && -f "$_rtff" ]] && tpl_args+=(--wl-cdn-fronts "$_rtff")
-        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${tpl_args[@]}" || true
+        build_remna_tpl_args "$routing_json" "$CLIENT_TEMPLATES_DIR" "$api_url" "$REMNA_API_TOKEN"
+        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${REMNA_TPL_ARGS[@]}" || true
     fi
 }
 

@@ -152,6 +152,91 @@ CLOUD_METADATA_CIDRS: List[str] = [
 ]
 
 
+CDN_DISPLAY_LABELS: Dict[str, str] = {
+    "vk": "VK CDN",
+    "yandex": "Yandex CDN",
+    "edgecenter": "EdgeCenter",
+    "selectel": "Selectel",
+    "gcore": "Gcore CDN",
+    "cloudflare": "Cloudflare",
+    "fastly": "Fastly CDN",
+    "cloudfront": "CloudFront",
+    "custom": "Custom CDN",
+}
+
+
+def build_cdn_host_remark(
+    country: str,
+    provider: str = "",
+    short_label: str = "",
+    custom_remark: str = "",
+    dup_index: int = 0,
+) -> str:
+    """Формирует понятное имя отдельного connection обхода БС в подписке (<= 35 симв.)."""
+    if custom_remark.strip():
+        return custom_remark.strip()[:35]
+    cc = (country or "DE").upper()[:2]
+    pid = (provider or "").lower().strip()
+    lbl = CDN_DISPLAY_LABELS.get(pid) or (short_label.strip() if short_label else "CDN")
+    suffix = f" #{dup_index}" if dup_index >= 2 else ""
+    return f"{cc} Обход БС · {lbl}{suffix}"[:35]
+
+
+def build_antidpi_host_remark(country: str) -> str:
+    cc = (country or "DE").upper()[:2]
+    return f"{cc} Обход БС · Anti-DPI"[:35]
+
+
+def build_vless_xhttp_uri(
+    address: str,
+    sni: str,
+    host: str,
+    path: str,
+    remark: str,
+    mode: str = "packet-up",
+    extra: Optional[Dict[str, Any]] = None,
+    user_uuid: str = "<USER_UUID>",
+) -> str:
+    """Собирает шаблон ссылки vless:// для предпросмотра/ручного импорта отдельного БС-подключения."""
+    norm_path = "/" + str(path or "/").strip("/")
+    params: Dict[str, str] = {
+        "encryption": "none",
+        "security": "tls",
+        "sni": sni or address,
+        "fp": "chrome",
+        "alpn": "h2",
+        "type": "xhttp",
+        "host": host or address,
+        "path": norm_path,
+        "mode": mode,
+    }
+    if extra:
+        params["extra"] = json.dumps(extra, ensure_ascii=False, separators=(",", ":"))
+    qs = urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
+    frag = urllib.parse.quote(remark, safe="")
+    return f"vless://{user_uuid}@{address}:443?{qs}#{frag}"
+
+
+def _is_managed_bs_host(host_obj: Dict[str, Any], cdn_ib_uuid: str) -> bool:
+    """Определяет, создан ли Host модулем обхода БС easy-remna (для безопасной синхронизации)."""
+    if cdn_ib_uuid:
+        ib = host_obj.get("inbound") or {}
+        h_ib = (
+            (ib.get("configProfileInboundUuid") if isinstance(ib, dict) else "")
+            or host_obj.get("configProfileInboundUuid")
+            or host_obj.get("inboundUuid")
+            or ""
+        )
+        if h_ib == cdn_ib_uuid:
+            return True
+    rmk = str(host_obj.get("remark") or "")
+    return (
+        "Обход БС ·" in rmk
+        or rmk.endswith("[BS]")
+        or rmk.endswith("XHTTP-CDN")
+    )
+
+
 def _build_xhttp_client_extra(
     xpadding: str = "100-1000",
     sc_max_post: int = 1000000,
@@ -675,6 +760,7 @@ def build_client_templates(
     wl_sc_min_interval: int = 30,
     wl_download_domain: str = "",
     wl_download_path: str = "",
+    wl_cdn_domains: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Генерирует клиентские шаблоны маршрутизации:
@@ -708,25 +794,49 @@ def build_client_templates(
     for d in max_full_extra:
         dns_hosts_max[f"full:{d}"] = "0.0.0.0"
 
+    clean_cdn_domains = list(
+        dict.fromkeys(
+            str(d).strip().lower()
+            for d in (wl_cdn_domains or [])
+            if str(d).strip() and "." in str(d).strip()
+        )
+    )
+
     # 1) XRAY_JSON (Happ / v2rayN / v2rayNG / INCY)
+    xray_dns_servers: List[Any] = []
+    if clean_cdn_domains:
+        # Кастомные не-.ru домены CDN-фронтов резолвим через 77.88.8.8 (БЕЗ фильтра !geoip:ru),
+        # чтобы в режиме БС клиент получил белый российский edge-IP CDN, а не упал на 1.1.1.1!
+        xray_dns_servers.append(
+            {
+                "address": "77.88.8.8",
+                "port": 53,
+                "domains": [f"full:{d}" for d in clean_cdn_domains],
+                "skipFallback": True,
+            }
+        )
+    xray_dns_servers.extend(
+        [
+            {
+                "address": "https://1.1.1.1/dns-query",
+                "expectIPs": ["!geoip:ru"],
+            },
+            {
+                "address": "77.88.8.8",
+                "port": 53,
+                "domains": xray_ru_domains,
+                "expectIPs": ["geoip:ru"],
+                "skipFallback": True,
+            },
+            "1.1.1.1",
+        ]
+    )
+
     xray_json = {
         "log": {"loglevel": "warning"},
         "dns": {
             "hosts": dns_hosts_max,
-            "servers": [
-                {
-                    "address": "https://1.1.1.1/dns-query",
-                    "expectIPs": ["!geoip:ru"],
-                },
-                {
-                    "address": "77.88.8.8",
-                    "port": 53,
-                    "domains": xray_ru_domains,
-                    "expectIPs": ["geoip:ru"],
-                    "skipFallback": True,
-                },
-                "1.1.1.1",
-            ],
+            "servers": xray_dns_servers,
             "queryStrategy": "UseIPv4",
         },
         "inbounds": [
@@ -817,6 +927,19 @@ def build_client_templates(
                     "domain": max_full_extra,
                     "action": "reject",
                 },
+            ]
+            + (
+                [
+                    {
+                        "domain": clean_cdn_domains,
+                        "action": "route",
+                        "server": "dns-direct",
+                    }
+                ]
+                if clean_cdn_domains
+                else []
+            )
+            + [
                 # Российские домены резолвим напрямую
                 {
                     "domain_suffix": [f".{t}" for t in ru_tlds] + list(ru_extra),
@@ -949,6 +1072,8 @@ def build_client_templates(
         mihomo_lines.append(f"    '{d}': rcode://name_error")
     for t in ru_tlds:
         mihomo_lines.append(f"    '+.{t}': [77.88.8.8, 77.88.8.1]")
+    for cd in clean_cdn_domains:
+        mihomo_lines.append(f"    '{cd}': [77.88.8.8, 77.88.8.1]")
     mihomo_lines.extend(
         [
             "",
@@ -1286,15 +1411,18 @@ def cmd_provision(args: argparse.Namespace) -> None:
         elif "HYSTERIA" in tag or ib.get("network") == "hysteria" or ib.get("type") == "hysteria":
             hy2_ib_uuid = u
 
-    # 2. Регистрация локальной ноды (для роли single)
-    if args.create_node and profile_uuid:
-        nodes_resp = client.unwrap(client.request("GET", "/api/nodes"))
-        nodes = nodes_resp if isinstance(nodes_resp, list) else (nodes_resp.get("nodes") or [])
-        already = any(
-            n.get("name") == args.node_name or n.get("address") == args.node_address
-            for n in nodes
+    # 2. Регистрация или обновление activeInbounds локальной ноды (чтобы новый VLESS-XHTTP-CDN-IN сразу включился!)
+    if profile_uuid:
+        try:
+            nodes_resp = client.unwrap(client.request("GET", "/api/nodes"))
+            nodes = nodes_resp if isinstance(nodes_resp, list) else (nodes_resp.get("nodes") or [])
+        except RemnaAPIError:
+            nodes = []
+        matched_node = next(
+            (n for n in nodes if n.get("name") == args.node_name or n.get("address") == args.node_address),
+            None,
         )
-        if not already:
+        if matched_node is None and args.create_node:
             client.try_variants(
                 [
                     (
@@ -1327,16 +1455,63 @@ def cmd_provision(args: argparse.Namespace) -> None:
                     ),
                 ]
             )
+        elif matched_node is not None and matched_node.get("uuid") and all_ib_uuids:
+            nu = matched_node["uuid"]
+            try:
+                client.try_variants(
+                    [
+                        (
+                            "PATCH",
+                            "/api/nodes",
+                            {
+                                "uuid": nu,
+                                "configProfile": {
+                                    "activeConfigProfileUuid": profile_uuid,
+                                    "activeInbounds": all_ib_uuids,
+                                },
+                            },
+                        ),
+                        (
+                            "PATCH",
+                            f"/api/nodes/{nu}",
+                            {
+                                "configProfile": {
+                                    "activeConfigProfileUuid": profile_uuid,
+                                    "activeInbounds": all_ib_uuids,
+                                },
+                            },
+                        ),
+                        (
+                            "PATCH",
+                            "/api/nodes",
+                            {
+                                "uuid": nu,
+                                "configProfileUuid": profile_uuid,
+                                "activeInbounds": all_ib_uuids,
+                            },
+                        ),
+                    ]
+                )
+            except RemnaAPIError as e:
+                print(f"[warn] node activeInbounds update '{args.node_name}': {e}", file=sys.stderr)
 
-    # 3. Создание Hosts (XHTTP и Hysteria2, БЕЗ Reality!)
+    # 3. Создание / обновление Hosts (прямые XHTTP + Hysteria2 и ОТДЕЛЬНЫЕ connection'ы обхода БС, БЕЗ Reality!)
     hosts_resp = client.unwrap(client.request("GET", "/api/hosts"))
     hosts = hosts_resp if isinstance(hosts_resp, list) else (hosts_resp.get("hosts") or [])
-    existing_remarks = {h.get("remark") for h in hosts}
+    hosts_by_remark = {h.get("remark"): h for h in hosts if h.get("remark")}
+    desired_bs_remarks: List[str] = []
 
-    def ensure_host(remark: str, ib_uuid: str, extra: Dict[str, Any]) -> None:
-        if not ib_uuid or remark in existing_remarks:
+    def ensure_host(
+        remark: str,
+        ib_uuid: str,
+        extra: Dict[str, Any],
+        xhttp_extra: Optional[Dict[str, Any]] = None,
+        allow_update: bool = False,
+    ) -> None:
+        if not ib_uuid:
             return
-        v3_body = {
+        existing_h = hosts_by_remark.get(remark)
+        v3_base = {
             "remark": remark,
             "address": args.domain,
             "port": 443,
@@ -1350,7 +1525,7 @@ def cmd_provision(args: argparse.Namespace) -> None:
             },
             **extra,
         }
-        v2_body = {
+        v2_base = {
             "remark": remark,
             "address": args.domain,
             "port": 443,
@@ -1359,17 +1534,56 @@ def cmd_provision(args: argparse.Namespace) -> None:
             "inboundUuid": ib_uuid,
             "configProfileInboundUuid": ib_uuid,
             "allowInsecure": False,
+            "isDisabled": False,
             **extra,
         }
+
+        if existing_h is not None:
+            if not allow_update or not existing_h.get("uuid"):
+                return
+            hu = existing_h["uuid"]
+            patch_attempts: List[Tuple[str, str, Optional[Dict[str, Any]]]] = []
+            if xhttp_extra:
+                patch_attempts.extend(
+                    [
+                        ("PATCH", "/api/hosts", {"uuid": hu, **v3_base, "xhttpExtraParams": xhttp_extra}),
+                        ("PATCH", f"/api/hosts/{hu}", {**v3_base, "xhttpExtraParams": xhttp_extra}),
+                        ("PATCH", "/api/hosts", {"uuid": hu, **v3_base, "xHttpExtraParams": xhttp_extra}),
+                    ]
+                )
+            patch_attempts.extend(
+                [
+                    ("PATCH", "/api/hosts", {"uuid": hu, **v3_base}),
+                    ("PATCH", f"/api/hosts/{hu}", v3_base),
+                ]
+            )
+            try:
+                client.try_variants(patch_attempts)
+            except RemnaAPIError as e:
+                print(f"[warn] update host '{remark}': {e}", file=sys.stderr)
+            return
+
+        post_attempts: List[Tuple[str, str, Optional[Dict[str, Any]]]] = []
+        if xhttp_extra:
+            post_attempts.extend(
+                [
+                    ("POST", "/api/hosts", {**v3_base, "xhttpExtraParams": xhttp_extra}),
+                    ("POST", "/api/hosts", {**v3_base, "xHttpExtraParams": xhttp_extra}),
+                    ("POST", "/api/hosts", {**v2_base, "xHttpExtraParams": xhttp_extra}),
+                ]
+            )
+        post_attempts.extend([("POST", "/api/hosts", v3_base), ("POST", "/api/hosts", v2_base)])
         try:
-            client.try_variants([("POST", "/api/hosts", v3_body), ("POST", "/api/hosts", v2_body)])
+            client.try_variants(post_attempts)
+            hosts_by_remark[remark] = v3_base
         except RemnaAPIError as e:
             print(f"[warn] host '{remark}': {e}", file=sys.stderr)
 
+    cc = args.node_country.upper()
     if args.enable_xhttp and xhttp_ib_uuid:
         norm_path = "/" + args.xhttp_path.strip("/")
         ensure_host(
-            f"{args.node_country.upper()} XHTTP",
+            f"{cc} XHTTP",
             xhttp_ib_uuid,
             {
                 "path": norm_path,
@@ -1378,10 +1592,41 @@ def cmd_provision(args: argparse.Namespace) -> None:
                 "fingerprint": "chrome",
             },
         )
+        # Отдельный connection в подписке для Anti-DPI (padding + xmux против 16-20 КБ заморозки)
+        if getattr(args, "wl_antidpi_host", False):
+            ad_remark = build_antidpi_host_remark(cc)
+            desired_bs_remarks.append(ad_remark)
+            ad_extra = _build_xhttp_client_extra(
+                xpadding=getattr(args, "wl_xpadding", "100-1000"),
+                sc_max_post=int(getattr(args, "wl_sc_max_post", 1000000)),
+                sc_min_interval_ms=int(getattr(args, "wl_sc_min_interval", 30)),
+            )
+            ensure_host(
+                ad_remark,
+                xhttp_ib_uuid,
+                {
+                    "path": norm_path,
+                    "securityLayer": "TLS",
+                    "alpn": "h2",
+                    "fingerprint": "chrome",
+                },
+                xhttp_extra=ad_extra,
+                allow_update=True,
+            )
 
+    if args.enable_hysteria2 and hy2_ib_uuid:
+        ensure_host(
+            f"{cc} Hysteria2",
+            hy2_ib_uuid,
+            {
+                "securityLayer": "TLS",
+                "alpn": "h3",
+            },
+        )
+
+    # Отдельные connection'ы в подписке для обхода БС через CDN (VK / Yandex / EdgeCenter / Selectel / ...)
     if args.wl_cdn_xhttp_path and xhttp_cdn_ib_uuid:
         cdn_norm = "/" + args.wl_cdn_xhttp_path.strip("/")
-        cc = args.node_country.upper()
         fronts: List[Dict[str, Any]] = []
         if getattr(args, "wl_cdn_fronts", ""):
             fp = Path(args.wl_cdn_fronts)
@@ -1390,10 +1635,7 @@ def cmd_provision(args: argparse.Namespace) -> None:
                 fronts = list(raw_f.get("fronts") or []) if isinstance(raw_f, dict) else []
 
         if fronts:
-            label_counts: Dict[str, int] = {}
-            for fr in fronts:
-                lbl = str(fr.get("short_label") or fr.get("provider") or "CDN")
-                label_counts[lbl] = label_counts.get(lbl, 0) + 1
+            seen_prov: Dict[str, int] = {}
             for fr in fronts:
                 f_addr = str(fr.get("domain") or "").strip()
                 if not f_addr:
@@ -1401,11 +1643,25 @@ def cmd_provision(args: argparse.Namespace) -> None:
                 f_sni = str(fr.get("sni") or f_addr).strip()
                 # Клиент отправляет HTTP Host = домен CDN-ресурса (иначе VK/Yandex/EdgeCenter/CF вернут 403/404!)
                 f_host = str(fr.get("host_header") or f_addr).strip()
-                lbl = str(fr.get("short_label") or fr.get("provider") or "CDN")
-                f_tag = str(fr.get("tag") or "")
-                remark = f"{cc} XHTTP-{lbl} [BS]"
-                if label_counts.get(lbl, 0) > 1 and f_tag:
-                    remark = f"{cc} XHTTP-{lbl} ({f_tag}) [BS]"
+                f_prov = str(fr.get("provider") or "custom").lower()
+                f_lbl = str(fr.get("short_label") or f_prov)
+                f_custom_rmk = str(fr.get("remark") or "").strip()
+                dup_idx = 0
+                if not f_custom_rmk:
+                    seen_prov[f_prov] = seen_prov.get(f_prov, 0) + 1
+                    dup_idx = seen_prov[f_prov]
+                remark = build_cdn_host_remark(
+                    cc, provider=f_prov, short_label=f_lbl,
+                    custom_remark=f_custom_rmk, dup_index=dup_idx,
+                )
+                desired_bs_remarks.append(remark)
+                fr_extra = _build_xhttp_client_extra(
+                    xpadding=str(fr.get("xpadding_bytes") or getattr(args, "wl_xpadding", "100-1000")),
+                    sc_max_post=int(fr.get("sc_max_post_bytes") or getattr(args, "wl_sc_max_post", 500000)),
+                    sc_min_interval_ms=int(fr.get("sc_min_interval_ms") or getattr(args, "wl_sc_min_interval", 30)),
+                    download_domain=str(fr.get("download_domain") or getattr(args, "wl_download_domain", "") or ""),
+                    download_path=str(fr.get("download_path") or getattr(args, "wl_download_path", "") or cdn_norm),
+                )
                 ensure_host(
                     remark,
                     xhttp_cdn_ib_uuid,
@@ -1418,26 +1674,25 @@ def cmd_provision(args: argparse.Namespace) -> None:
                         "alpn": "h2",
                         "fingerprint": "chrome",
                     },
+                    xhttp_extra=fr_extra,
+                    allow_update=True,
                 )
         else:
             cdn_addr = args.wl_cdn_domain or args.domain
             cdn_sni = args.wl_cdn_sni or cdn_addr
             cdn_host = getattr(args, "wl_cdn_host_header", "") or cdn_addr
-            prov_label = getattr(args, "wl_cdn_provider", "") or ""
-            label_map = {
-                "vk": "VK",
-                "yandex": "Yandex",
-                "edgecenter": "EdgeCenter",
-                "selectel": "Selectel",
-                "gcore": "Gcore",
-                "cloudflare": "CF",
-                "fastly": "Fastly",
-                "cloudfront": "CloudFront",
-            }
-            remark = (
-                f"{cc} XHTTP-{label_map[prov_label.lower()]} [BS]"
-                if prov_label.lower() in label_map
-                else f"{cc} XHTTP-CDN"
+            prov_label = getattr(args, "wl_cdn_provider", "") or "custom"
+            remark = build_cdn_host_remark(
+                cc, provider=prov_label,
+                custom_remark=getattr(args, "wl_cdn_remark", "") or "",
+            )
+            desired_bs_remarks.append(remark)
+            s_extra = _build_xhttp_client_extra(
+                xpadding=getattr(args, "wl_xpadding", "100-1000"),
+                sc_max_post=int(getattr(args, "wl_sc_max_post", 500000)),
+                sc_min_interval_ms=int(getattr(args, "wl_sc_min_interval", 30)),
+                download_domain=getattr(args, "wl_download_domain", "") or "",
+                download_path=getattr(args, "wl_download_path", "") or cdn_norm,
             )
             ensure_host(
                 remark,
@@ -1451,20 +1706,45 @@ def cmd_provision(args: argparse.Namespace) -> None:
                     "alpn": "h2",
                     "fingerprint": "chrome",
                 },
+                xhttp_extra=s_extra,
+                allow_update=True,
             )
 
-    if args.enable_hysteria2 and hy2_ib_uuid:
-        ensure_host(
-            f"{args.node_country.upper()} Hysteria2",
-            hy2_ib_uuid,
-            {
-                "securityLayer": "TLS",
-                "alpn": "h3",
-            },
-        )
+    # Удаляем / отключаем устаревшие БС-хосты (после cdn-remove или whitelist disable)
+    removed_bs_hosts: List[str] = []
+    if getattr(args, "wl_sync_bs_hosts", False):
+        desired_set = set(desired_bs_remarks)
+        for h in hosts:
+            h_rmk = str(h.get("remark") or "")
+            hu = h.get("uuid") or ""
+            if not hu or h_rmk in desired_set:
+                continue
+            if _is_managed_bs_host(h, xhttp_cdn_ib_uuid):
+                try:
+                    client.try_variants(
+                        [
+                            ("DELETE", f"/api/hosts/{hu}", None),
+                            ("PATCH", "/api/hosts", {"uuid": hu, "isDisabled": True}),
+                            ("PATCH", f"/api/hosts/{hu}", {"isDisabled": True}),
+                        ]
+                    )
+                    removed_bs_hosts.append(h_rmk)
+                except RemnaAPIError as e:
+                    print(f"[warn] cleanup host '{h_rmk}': {e}", file=sys.stderr)
 
-    # 4. Internal Squad (привязка всех активных инбаундов к скваду по умолчанию)
+    # 4. Internal Squads:
+    #    - По умолчанию (wl_separate_squad=False): все инбаунды в Default-Squad -> отдельный БС connection сразу в подписке у всех!
+    #    - Если wl_separate_squad=True: VLESS-XHTTP-CDN-IN выносится в отдельный сквад Whitelist-Bypass (экономия платного CDN трафика).
     squad_uuid = ""
+    bs_squad_uuid = ""
+    separate_squad = bool(getattr(args, "wl_separate_squad", False) and xhttp_cdn_ib_uuid)
+    default_inbounds = (
+        [u for u in all_ib_uuids if u != xhttp_cdn_ib_uuid]
+        if separate_squad
+        else list(all_ib_uuids)
+    )
+    bs_squad_name = getattr(args, "wl_bs_squad_name", "Whitelist-Bypass") or "Whitelist-Bypass"
+
     try:
         sq_resp = client.unwrap(client.request("GET", "/api/internal-squads"))
         squads = (
@@ -1473,39 +1753,35 @@ def cmd_provision(args: argparse.Namespace) -> None:
             else (sq_resp.get("internalSquads") or sq_resp.get("squads") or [])
         )
         target_sq = None
+        bs_sq = None
         for s in squads:
-            if s.get("name") in (args.squad_name, "Default-Squad", "Default"):
+            if s.get("name") == bs_squad_name:
+                bs_sq = s
+            elif target_sq is None and s.get("name") in (args.squad_name, "Default-Squad", "Default"):
                 target_sq = s
-                break
-        if not target_sq and squads:
-            target_sq = squads[0]
+        if not target_sq:
+            target_sq = next((s for s in squads if s.get("name") != bs_squad_name), None)
 
-        if target_sq:
-            squad_uuid = target_sq.get("uuid", "")
-            if squad_uuid and all_ib_uuids:
+        def upsert_squad(sq_obj: Optional[Dict[str, Any]], name: str, ibs: List[str]) -> str:
+            if not ibs:
+                return (sq_obj or {}).get("uuid", "")
+            if sq_obj and sq_obj.get("uuid"):
+                su = sq_obj["uuid"]
                 client.try_variants(
                     [
-                        (
-                            "PATCH",
-                            "/api/internal-squads",
-                            {"uuid": squad_uuid, "inbounds": all_ib_uuids},
-                        ),
-                        (
-                            "PATCH",
-                            f"/api/internal-squads/{squad_uuid}",
-                            {"inbounds": all_ib_uuids},
-                        ),
+                        ("PATCH", "/api/internal-squads", {"uuid": su, "inbounds": ibs}),
+                        ("PATCH", f"/api/internal-squads/{su}", {"inbounds": ibs}),
                     ]
                 )
-        elif all_ib_uuids:
-            created_sq = client.unwrap(
-                client.request(
-                    "POST",
-                    "/api/internal-squads",
-                    {"name": args.squad_name, "inbounds": all_ib_uuids},
-                )
+                return su
+            created = client.unwrap(
+                client.request("POST", "/api/internal-squads", {"name": name, "inbounds": ibs})
             )
-            squad_uuid = created_sq.get("uuid", "")
+            return created.get("uuid", "") if isinstance(created, dict) else ""
+
+        squad_uuid = upsert_squad(target_sq, args.squad_name, default_inbounds or all_ib_uuids)
+        if separate_squad:
+            bs_squad_uuid = upsert_squad(bs_sq, bs_squad_name, [xhttp_cdn_ib_uuid])
     except RemnaAPIError as e:
         print(f"[warn] internal-squad: {e}", file=sys.stderr)
 
@@ -1514,8 +1790,13 @@ def cmd_provision(args: argparse.Namespace) -> None:
             {
                 "profile_uuid": profile_uuid,
                 "xhttp_inbound_uuid": xhttp_ib_uuid,
+                "xhttp_cdn_inbound_uuid": xhttp_cdn_ib_uuid,
                 "hy2_inbound_uuid": hy2_ib_uuid,
                 "squad_uuid": squad_uuid,
+                "bs_squad_uuid": bs_squad_uuid,
+                "bs_squad_mode": "separate" if separate_squad else "default",
+                "bs_hosts": desired_bs_remarks,
+                "removed_bs_hosts": removed_bs_hosts,
             },
             ensure_ascii=False,
         )
@@ -1524,6 +1805,30 @@ def cmd_provision(args: argparse.Namespace) -> None:
 
 def cmd_push_client_templates(args: argparse.Namespace) -> None:
     lists = load_routing_lists(Path(args.routing_lists))
+
+    fronts: List[Dict[str, Any]] = []
+    if getattr(args, "wl_cdn_fronts", ""):
+        fp = Path(args.wl_cdn_fronts)
+        if fp.exists():
+            raw_f = json.loads(fp.read_text(encoding="utf-8"))
+            fronts = list(raw_f.get("fronts") or []) if isinstance(raw_f, dict) else []
+
+    cdn_domains: List[str] = []
+    for fr in fronts:
+        for k in ("domain", "sni", "download_domain"):
+            v = str(fr.get(k) or "").strip().lower()
+            if v and v != args.server_domain.lower():
+                cdn_domains.append(v)
+    if getattr(args, "wl_cdn_domain", ""):
+        v = str(args.wl_cdn_domain).strip().lower()
+        if v and v != args.server_domain.lower():
+            cdn_domains.append(v)
+    if args.wl_download_domain:
+        v = str(args.wl_download_domain).strip().lower()
+        if v and v != args.server_domain.lower():
+            cdn_domains.append(v)
+    cdn_domains = list(dict.fromkeys(cdn_domains))
+
     tpls = build_client_templates(
         lists,
         args.server_domain,
@@ -1536,6 +1841,7 @@ def cmd_push_client_templates(args: argparse.Namespace) -> None:
         wl_sc_min_interval=args.wl_sc_min_interval,
         wl_download_domain=args.wl_download_domain,
         wl_download_path=args.wl_download_path or args.xhttp_path,
+        wl_cdn_domains=cdn_domains,
     )
 
     out_dir = Path(args.out_dir)
@@ -1558,36 +1864,105 @@ def cmd_push_client_templates(args: argparse.Namespace) -> None:
         encoding="utf-8",
     )
 
-    if getattr(args, "wl_cdn_fronts", ""):
-        fp = Path(args.wl_cdn_fronts)
-        if fp.exists():
-            raw_f = json.loads(fp.read_text(encoding="utf-8"))
-            fronts = list(raw_f.get("fronts") or []) if isinstance(raw_f, dict) else []
-            per_front: Dict[str, Any] = {}
-            for fr in fronts:
-                ftag = str(fr.get("tag") or fr.get("domain") or "cdn")
-                dl_dom = str(fr.get("download_domain") or args.wl_download_domain or "")
-                dl_path = str(fr.get("download_path") or args.wl_download_path or args.xhttp_path or "")
-                per_front[ftag] = {
-                    "provider": fr.get("provider", "custom"),
-                    "domain": fr.get("domain", ""),
-                    "sni": fr.get("sni") or fr.get("domain", ""),
-                    "host": fr.get("host_header") or fr.get("domain", ""),
-                    "mode": "packet-up",
-                    "path": "/" + str(args.xhttp_path or "").strip("/"),
-                    "extra": _build_xhttp_client_extra(
-                        xpadding=str(fr.get("xpadding_bytes") or args.wl_xpadding),
-                        sc_max_post=int(fr.get("sc_max_post_bytes") or args.wl_sc_max_post),
-                        sc_min_interval_ms=int(fr.get("sc_min_interval_ms") or args.wl_sc_min_interval),
-                        download_domain=dl_dom,
-                        download_path=dl_path,
-                    ),
-                }
-            if per_front:
-                (out_dir / "whitelist-cdn-fronts-extra.json").write_text(
-                    json.dumps(per_front, indent=2, ensure_ascii=False) + "\n",
-                    encoding="utf-8",
+    cc = (getattr(args, "node_country", "") or "DE").upper()[:2]
+    conn_lines: List[str] = [
+        f"# Подключения обхода «белых списков» (easy-remna, origin: {args.server_domain})",
+        "# В панели Remnawave каждое из них создаётся как отдельный Host в подписке.",
+        "# Шаблоны vless:// ниже можно использовать для проверки или ручного импорта (замените <USER_UUID>).",
+        "",
+    ]
+    if getattr(args, "wl_antidpi_host", False) and args.wl_anti_dpi:
+        ad_path = getattr(args, "direct_xhttp_path", "") or args.xhttp_path or "/assets/stream"
+        ad_rmk = build_antidpi_host_remark(cc)
+        ad_extra = _build_xhttp_client_extra(
+            xpadding=args.wl_xpadding,
+            sc_max_post=args.wl_sc_max_post,
+            sc_min_interval_ms=args.wl_sc_min_interval,
+        )
+        conn_lines.append(f"[{ad_rmk}]  (прямой XHTTP + padding/xmux)")
+        conn_lines.append(
+            build_vless_xhttp_uri(
+                address=args.server_domain,
+                sni=args.server_domain,
+                host=args.server_domain,
+                path=ad_path,
+                remark=ad_rmk,
+                mode="auto",
+                extra=ad_extra,
+            )
+        )
+        conn_lines.append("")
+
+    if fronts:
+        per_front: Dict[str, Any] = {}
+        seen_prov: Dict[str, int] = {}
+        for fr in fronts:
+            ftag = str(fr.get("tag") or fr.get("domain") or "cdn")
+            fprov = str(fr.get("provider") or "custom").lower()
+            flbl = str(fr.get("short_label") or fprov)
+            fcust = str(fr.get("remark") or "").strip()
+            dup_idx = 0
+            if not fcust:
+                seen_prov[fprov] = seen_prov.get(fprov, 0) + 1
+                dup_idx = seen_prov[fprov]
+            rmk = build_cdn_host_remark(
+                cc, provider=fprov, short_label=flbl, custom_remark=fcust, dup_index=dup_idx
+            )
+            dl_dom = str(fr.get("download_domain") or args.wl_download_domain or "")
+            dl_path = str(fr.get("download_path") or args.wl_download_path or args.xhttp_path or "")
+            c_extra = _build_xhttp_client_extra(
+                xpadding=str(fr.get("xpadding_bytes") or args.wl_xpadding),
+                sc_max_post=int(fr.get("sc_max_post_bytes") or args.wl_sc_max_post),
+                sc_min_interval_ms=int(fr.get("sc_min_interval_ms") or args.wl_sc_min_interval),
+                download_domain=dl_dom,
+                download_path=dl_path,
+            )
+            fdom = str(fr.get("domain") or "")
+            fsni = str(fr.get("sni") or fdom)
+            fhost = str(fr.get("host_header") or fdom)
+            fpath = "/" + str(args.xhttp_path or "").strip("/")
+            per_front[ftag] = {
+                "remark": rmk,
+                "provider": fprov,
+                "domain": fdom,
+                "sni": fsni,
+                "host": fhost,
+                "mode": "packet-up",
+                "path": fpath,
+                "extra": c_extra,
+            }
+            if fdom:
+                dl_note = f" | split DL -> {dl_dom}" if dl_dom else ""
+                conn_lines.append(f"[{rmk}]  (CDN: {fprov}, packet-up{dl_note})")
+                conn_lines.append(
+                    build_vless_xhttp_uri(
+                        address=fdom, sni=fsni, host=fhost, path=fpath,
+                        remark=rmk, mode="packet-up", extra=c_extra,
+                    )
                 )
+                conn_lines.append("")
+        if per_front:
+            (out_dir / "whitelist-cdn-fronts-extra.json").write_text(
+                json.dumps(per_front, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+    elif getattr(args, "wl_cdn_domain", ""):
+        fdom = str(args.wl_cdn_domain).strip()
+        rmk = build_cdn_host_remark(cc, provider=getattr(args, "wl_cdn_provider", "") or "custom")
+        fpath = "/" + str(args.xhttp_path or "").strip("/")
+        conn_lines.append(f"[{rmk}]  (CDN packet-up)")
+        conn_lines.append(
+            build_vless_xhttp_uri(
+                address=fdom, sni=fdom, host=fdom, path=fpath,
+                remark=rmk, mode="packet-up", extra=tpls["whitelist_xhttp_extra"],
+            )
+        )
+        conn_lines.append("")
+
+    if len(conn_lines) > 4:
+        (out_dir / "whitelist-bs-connections.txt").write_text(
+            "\n".join(conn_lines), encoding="utf-8"
+        )
 
     if not args.url or not args.token:
         return
@@ -1787,7 +2162,17 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--wl-cdn-sni", default="")
     pp.add_argument("--wl-cdn-host-header", default="")
     pp.add_argument("--wl-cdn-provider", default="")
+    pp.add_argument("--wl-cdn-remark", default="")
     pp.add_argument("--wl-cdn-fronts", default="")
+    pp.add_argument("--wl-antidpi-host", action="store_true")
+    pp.add_argument("--wl-xpadding", default="100-1000")
+    pp.add_argument("--wl-sc-max-post", type=int, default=500000)
+    pp.add_argument("--wl-sc-min-interval", type=int, default=30)
+    pp.add_argument("--wl-download-domain", default="")
+    pp.add_argument("--wl-download-path", default="")
+    pp.add_argument("--wl-separate-squad", action="store_true")
+    pp.add_argument("--wl-bs-squad-name", default="Whitelist-Bypass")
+    pp.add_argument("--wl-sync-bs-hosts", action="store_true")
     pp.add_argument("--insecure", action="store_true")
     pp.set_defaults(func=cmd_provision)
 
@@ -1796,9 +2181,12 @@ def build_parser() -> argparse.ArgumentParser:
     pt.add_argument("--token", default="")
     pt.add_argument("--routing-lists", required=True)
     pt.add_argument("--server-domain", required=True)
+    pt.add_argument("--node-country", default="DE")
     pt.add_argument("--out-dir", required=True)
     pt.add_argument("--xhttp-path", default="")
+    pt.add_argument("--direct-xhttp-path", default="")
     pt.add_argument("--wl-anti-dpi", action="store_true")
+    pt.add_argument("--wl-antidpi-host", action="store_true")
     pt.add_argument("--wl-fragment", action="store_true")
     pt.add_argument("--wl-fragment-length", default="50-100")
     pt.add_argument("--wl-fragment-interval", default="10-20")
@@ -1807,6 +2195,8 @@ def build_parser() -> argparse.ArgumentParser:
     pt.add_argument("--wl-sc-min-interval", type=int, default=30)
     pt.add_argument("--wl-download-domain", default="")
     pt.add_argument("--wl-download-path", default="")
+    pt.add_argument("--wl-cdn-domain", default="")
+    pt.add_argument("--wl-cdn-provider", default="")
     pt.add_argument("--wl-cdn-fronts", default="")
     pt.add_argument("--insecure", action="store_true")
     pt.set_defaults(func=cmd_push_client_templates)

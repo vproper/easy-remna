@@ -429,6 +429,7 @@ def cmd_add_front(args: argparse.Namespace) -> None:
         "xpadding_bytes": str(preset.get("xpadding_bytes", "100-1000")),
         "download_domain": dl_dom,
         "download_path": dl_path,
+        "remark": (args.remark or "").strip()[:35],
         "note": args.note or "",
     }
     if match_idx is not None:
@@ -468,14 +469,16 @@ def cmd_list_fronts(args: argparse.Namespace) -> None:
     if not fronts:
         print("  (CDN-фронты ещё не добавлены; используйте 'easy-remna whitelist cdn-add --provider vk --domain <cdn-domain>')")
         return
-    print(f"  {'TAG':<22} {'CDN':<11} {'ДОМЕН (клиент)':<30} {'SNI':<26} {'SPLIT DL'}")
-    print("  " + "-" * 102)
+    print(f"  {'TAG':<20} {'CDN':<10} {'ДОМЕН (клиент)':<26} {'ПОДКЛЮЧЕНИЕ В ПОДПИСКЕ':<28} {'SPLIT DL'}")
+    print("  " + "-" * 106)
     for f in fronts:
+        lbl = f.get("short_label") or str(f.get("provider", "CDN")).upper()
+        rmk = f.get("remark") or f"Обход БС · {lbl}"
         print(
-            f"  {str(f.get('tag','')):<22} "
-            f"{str(f.get('provider','')):<11} "
-            f"{str(f.get('domain','')):<30} "
-            f"{str(f.get('sni','')):<26} "
+            f"  {str(f.get('tag','')):<20} "
+            f"{str(f.get('provider','')):<10} "
+            f"{str(f.get('domain','')):<26} "
+            f"{str(rmk):<28} "
             f"{f.get('download_domain') or '—'}"
         )
 
@@ -575,6 +578,7 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--sc-max-post", type=int, default=0)
     pa.add_argument("--download-domain", default="")
     pa.add_argument("--download-path", default="")
+    pa.add_argument("--remark", default="")
     pa.add_argument("--note", default="")
     pa.set_defaults(func=cmd_add_front)
 

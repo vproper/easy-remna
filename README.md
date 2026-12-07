@@ -213,18 +213,35 @@ sudo easy-remna decoy switch random ru
   <img src="docs/images/cascade-whitelist.svg" alt="Топологии каскадов и обхода белых списков" width="100%">
 </p>
 
-### Обход БС с одного зарубежного VPS через CDN (VK Cloud / Yandex / EdgeCenter)
+### Обход БС как отдельный connection в подписке + настройка CDN
 
-Если у вас **один зарубежный VPS** (без аренды второго РФ-сервера), можно поставить перед ним собственный CDN-ресурс в режиме `cdn` / `single-cdn`. Используется **VLESS + XHTTP `packet-up` + TLS** (обычные HTTP/1.1 `GET` + `POST` чанки — **без WebSocket** и **без Reality**):
+Если у вас **один зарубежный VPS** (без аренды второго РФ-сервера), можно поставить перед ним собственный CDN-ресурс в режиме `cdn` / `single-cdn`. Обычные прямые подключения **не затрагиваются** — обход БС добавляется в подписку Remnawave как **отдельное подключение (`Host`)**:
 
-- **9 готовых пресетов** ([config/cdn-providers.json](config/cdn-providers.json)): `vk` (VK Cloud CDN), `yandex` (Yandex Cloud CDN), `edgecenter`, `selectel`, `gcore`, `cloudflare`, `fastly`, `cloudfront`, `custom`.
-- **Авто-антикэш на origin (Nginx):** `gzip off;`, `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0`, `Pragma: no-cache`, `Expires: 0`, `X-Accel-Buffering: no`, таймауты `600s`.
-- **Защита от самобана `fail2ban`:** авто-загрузка и схлопывание IPv4/IPv6 CIDR активных CDN (официальные API Cloudflare / Gcore / EdgeCenter / Fastly / AWS `ip-ranges.json` + RIPEstat BGP для VK/Yandex/Selectel) с автообновлением в `easy-remna-autoupdate.timer`.
-- **Мульти-CDN и cross-CDN split:** можно подключить сразу несколько CDN на один VPS (`cdn-add` создаст отдельные хосты `DE XHTTP-VK [BS]`, `DE XHTTP-Yandex [BS]` в панели Remnawave) и разделить upload (`POST`) / download (`GET`) между разными CDN (`downloadSettings`).
-- **Опционально:** секретный заголовок `Origin-Verify` (`--origin-secret`, прямые запросы мимо CDN → `404`) и **зеркало подписок через CDN** (`--proxy-sub`, чтобы обновлять подписки в режиме БС).
-- **Готовая шпаргалка ЛК CDN:** `easy-remna whitelist cdn-guide` печатает и сохраняет точные значения (`Origin`, `SNI`, `Host`, правило `TTL = 0`, заголовки) в `/etc/easy-remna/cdn-guide-*.txt`.
+```text
+Подписка пользователя (Happ / v2rayNG / v2rayN / Sing-box / Mihomo):
+  • DE XHTTP                  — обычный быстрый (напрямую на VPS, 0 ₽ за CDN)
+  • DE Hysteria2              — обычный UDP/QUIC (напрямую на VPS, 0 ₽ за CDN)
+  • DE Обход БС · VK CDN      — ОТДЕЛЬНЫЙ connection (VLESS + XHTTP packet-up, TTL=0)
+  • DE Обход БС · Yandex CDN  — 2-й резервный connection (при cdn-add)
+  • DE Обход БС · Anti-DPI    — отдельный прямой Anti-DPI connection (padding + xmux)
+```
 
-> **Честные ограничения:** «голый» зарубежный IP без CDN и без РФ-моста не обойдёт жёсткий L3/L4 IP-белый список. Для режима `cdn` нужен **собственный аккаунт** выбранного CDN (у RU CDN оплата по ГБ; соблюдайте ToS провайдера) и включённое в ЛК CDN правило **отключения кэширования (`TTL = 0`)** на путь XHTTP.
+> 📖 **Подробная пошаговая инструкция по настройке всех 9 CDN (VK Cloud, Yandex Cloud, EdgeCenter, Selectel, Gcore, Cloudflare, Fastly, AWS CloudFront, custom) + таблица диагностики ошибок:** **[`docs/CDN-SETUP.md`](docs/CDN-SETUP.md)**
+
+Ключевые возможности:
+- **Отдельное подключение + авто-активация:** при включении автоматически обновляет `activeInbounds` ноды, передаёт `xhttpExtraParams` (`xPaddingBytes`, `scMaxEachPostBytes`, `xmux`, `downloadSettings`) с фоллбэком v3 → v2.7, а при `cdn-remove` / `disable` удаляет устаревшие БС-хосты из подписки.
+- **Экономия платного трафика CDN:** по умолчанию `DE Обход БС · ...` попадает в `Default-Squad` (**сразу всем**), а с флагом `--separate-squad` выносится в отдельный сквад **`Whitelist-Bypass`** (выдаётся выборочно в панели).
+- **9 готовых пресетов** ([config/cdn-providers.json](config/cdn-providers.json)): `vk`, `yandex`, `edgecenter`, `selectel`, `gcore`, `cloudflare`, `fastly`, `cloudfront`, `custom` (**VLESS + XHTTP `packet-up`**, без WebSocket и **без Reality**).
+- **Авто-антикэш на origin (Nginx) + DNS за БС:** `gzip off;`, `Cache-Control: no-store, max-age=0`, `600s` таймауты, а кастомные домены CDN в клиентских шаблонах резолвятся через `77.88.8.8` (без фильтра `!geoip:ru`).
+- **Защита от самобана `fail2ban`:** авто-загрузка и схлопывание IPv4/IPv6 CIDR активных CDN + ежедневное обновление в `easy-remna-autoupdate.timer`.
+- **Опционально:** `Origin-Verify` заголовок (`--origin-secret`, прямые запросы мимо CDN → `404`), **зеркало подписок через CDN** (`--proxy-sub`) и **cross-CDN split** (`POST` через один CDN, `GET` через другой).
+
+**Быстрый старт за 3 шага:**
+1. На сервере: `sudo easy-remna whitelist enable --mode cdn --cdn-provider vk --cdn-domain cdn-vk.example.com --origin-secret --proxy-sub`
+2. В ЛК CDN создайте ресурс на `https://<MAIN_DOMAIN>:443` и правило **`TTL = 0` (без кэша и Gzip)** для пути из `sudo easy-remna whitelist cdn-guide` (подробно по каждому провайдеру — в [docs/CDN-SETUP.md](docs/CDN-SETUP.md)).
+3. Проверьте `sudo easy-remna whitelist cdn-test`, посмотрите подключения `sudo easy-remna whitelist sub-preview` и обновите подписку в приложении.
+
+> **Честные ограничения:** «голый» зарубежный IP без CDN и без РФ-моста не обойдёт жёсткий L3/L4 IP-белый список. Нужен **собственный аккаунт** выбранного CDN (у RU CDN оплата по ГБ; соблюдайте ToS провайдера) и правило `TTL = 0` на путь XHTTP.
 
 ## Бэкапы, автообновление и перенос клиентов
 
@@ -269,15 +286,17 @@ sudo easy-remna whitelist check
 sudo easy-remna whitelist cdn-providers
 sudo easy-remna whitelist enable --mode anti-dpi
 
-# Обход БС с ОДНОГО зарубежного VPS (VK Cloud / Yandex / EdgeCenter / Selectel / Gcore / CF / Fastly / CloudFront)
+# Обход БС с ОДНОГО зарубежного VPS — отдельный connection в подписке (подробнее: docs/CDN-SETUP.md)
 sudo easy-remna whitelist enable --mode cdn --cdn-provider vk --cdn-domain cdn-vk.example.com --origin-secret --proxy-sub
-# Добавить 2-й резервный CDN (и/или асимметричный split download через Yandex CDN)
-sudo easy-remna whitelist cdn-add --provider yandex --domain cdn-ya.example.com --download-domain cdn-vk.example.com
+# (добавьте --separate-squad, чтобы выдавать платный CDN только пользователям в скваде Whitelist-Bypass)
+# Добавить 2-й резервный CDN (со своим названием и/или асимметричным split download)
+sudo easy-remna whitelist cdn-add --provider yandex --domain cdn-ya.example.com --download-domain cdn-vk.example.com --remark "DE Обход БС · Yandex"
 sudo easy-remna whitelist cdn-list
+sudo easy-remna whitelist sub-preview        # список отдельных подключений в подписке + vless:// шаблоны
 sudo easy-remna whitelist cdn-guide          # точная шпаргалка для ЛК CDN (Origin, TTL=0, заголовки)
 sudo easy-remna whitelist cdn-test           # проверить HTTPS и Cache-Control: no-store через CDN
 sudo easy-remna whitelist update-cdn-ips     # обновить CIDR всех активных CDN (алиас: update-cf-ips)
-sudo easy-remna whitelist cdn-remove <tag>
+sudo easy-remna whitelist cdn-remove <tag>   # удалить CDN и убрать его connection из подписки
 
 # Режим РФ-моста (каскад), статус и отключение
 sudo easy-remna whitelist enable --mode ru-bridge --fragment
@@ -321,7 +340,9 @@ easy-remna/
 │   ├── backup.sh                # Бэкапы (AES-256, Telegram, rclone) и восстановление
 │   ├── cascade.sh               # Каскады Entry → [Mid] → Exit и failover-балансировка
 │   └── whitelist.sh             # Обход «белых списков» / DPI (anti-dpi, cdn, ru-bridge)
-├── docs/images/                 # SVG-баннер, схемы архитектуры/маршрутизации/fail2ban и галерея заглушек
+├── docs/
+│   ├── CDN-SETUP.md             # Полная пошаговая инструкция по настройке всех 9 CDN + troubleshooting
+│   └── images/                  # SVG-баннер, схемы архитектуры/маршрутизации/fail2ban и галерея заглушек
 ├── tools/
 │   ├── remna_api.py             # REST API клиент Remnawave v3/v2 + генератор конфигов
 │   ├── remna_migrate.py         # Перенос клиентов (Remnawave, 3x-ui, Marzban)

@@ -404,84 +404,37 @@ whitelist_apply() {
         fi
     fi
 
-    local ffile
-    ffile="$(_wl_fronts_file)"
-
-    # 4. Обновляем профиль, CDN-хосты (по одному на каждый фронт!) и клиентские шаблоны в Remnawave Panel
+    # 4. Обновляем профиль, activeInbounds ноды, отдельные БС-хосты и клиентские шаблоны в Remnawave Panel
     local api_url="${REMNA_API_URL:-http://127.0.0.1:3000}"
     if [[ -n "${REMNA_API_TOKEN:-}" ]]; then
-        local prov_args=(
-            provision
-            --url "$api_url"
-            --token "$REMNA_API_TOKEN"
-            --profile-name "easy-remna-${MAIN_DOMAIN%%.*}"
-            --profile-file "$out_profile"
-            --domain "$MAIN_DOMAIN"
-            --xhttp-path "${XHTTP_PATH:-/assets/stream}"
-            --xhttp-mode "${XHTTP_MODE:-auto}"
-            --node-name "${NODE_NAME:-Main-Node}"
-            --node-address "127.0.0.1"
-            --node-port "${NODE_PORT:-2222}"
-            --node-country "${NODE_COUNTRY:-DE}"
-            --squad-name "Default-Squad"
-        )
-        [[ "${ENABLE_XHTTP:-true}" == "true" ]] && prov_args+=(--enable-xhttp)
-        [[ "${ENABLE_HYSTERIA2:-true}" == "true" ]] && prov_args+=(--enable-hysteria2)
-        if [[ "${WL_CDN_ENABLED:-false}" == "true" && -n "${WL_CDN_XHTTP_PATH:-}" ]]; then
-            prov_args+=(--wl-cdn-xhttp-path "$WL_CDN_XHTTP_PATH")
-            [[ -n "${WL_CDN_DOMAIN:-}" ]] && prov_args+=(--wl-cdn-domain "$WL_CDN_DOMAIN")
-            [[ -n "${WL_CDN_SNI:-}" ]] && prov_args+=(--wl-cdn-sni "$WL_CDN_SNI")
-            [[ -n "${WL_CDN_HOST_HEADER:-}" ]] && prov_args+=(--wl-cdn-host-header "$WL_CDN_HOST_HEADER")
-            [[ -n "${WL_CDN_PROVIDER:-}" ]] && prov_args+=(--wl-cdn-provider "$WL_CDN_PROVIDER")
-            [[ -f "$ffile" ]] && prov_args+=(--wl-cdn-fronts "$ffile")
-        fi
-        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${prov_args[@]}" >/dev/null && \
-            log_ok "Профиль и хосты Remnawave обновлены с параметрами обхода БС." || \
+        build_remna_provision_args "$api_url" "$REMNA_API_TOKEN" "$out_profile" "false" "true"
+        local prov_out=""
+        if prov_out="$(python3 "${SCRIPT_DIR}/tools/remna_api.py" "${REMNA_PROVISION_ARGS[@]}")"; then
+            local bs_sq
+            bs_sq="$(jq -r '.bs_squad_uuid // empty' <<< "$prov_out" 2>/dev/null || true)"
+            [[ -n "$bs_sq" ]] && WL_BS_SQUAD_UUID="$bs_sq" && save_config
+            local bs_list
+            bs_list="$(jq -r '(.bs_hosts // []) | join(", ")' <<< "$prov_out" 2>/dev/null || true)"
+            local rm_list
+            rm_list="$(jq -r '(.removed_bs_hosts // []) | join(", ")' <<< "$prov_out" 2>/dev/null || true)"
+            log_ok "Профиль, activeInbounds ноды и хосты Remnawave обновлены."
+            [[ -n "$bs_list" ]] && log_ok "Отдельные подключения в подписке: ${bs_list}"
+            [[ -n "$rm_list" ]] && log_info "Удалены устаревшие БС-подключения: ${rm_list}"
+            if [[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" && "${WL_CDN_ENABLED:-false}" == "true" ]]; then
+                log_info "Режим выдачи CDN: отдельный сквад 'Whitelist-Bypass' (назначьте его нужным пользователям в панели)."
+            elif [[ "${WL_CDN_ENABLED:-false}" == "true" ]]; then
+                log_info "Режим выдачи CDN: Default-Squad (отдельное подключение сразу в подписке у ВСЕХ пользователей)."
+            fi
+        else
             log_warn "Не удалось обновить профиль по API; готовый JSON: ${out_profile}"
+        fi
 
-        local tpl_args=(
-            push-client-templates
-            --url "$api_url"
-            --token "$REMNA_API_TOKEN"
-            --routing-lists "$routing_json"
-            --server-domain "$MAIN_DOMAIN"
-            --out-dir "$CLIENT_TEMPLATES_DIR"
-            --xhttp-path "${WL_CDN_XHTTP_PATH:-${XHTTP_PATH:-/assets/stream}}"
-        )
-        [[ "${WL_ANTI_DPI:-false}" == "true" ]] && tpl_args+=(
-            --wl-anti-dpi
-            --wl-xpadding "${WL_XPADDING_BYTES:-100-1000}"
-            --wl-sc-max-post "${WL_SC_MAX_POST_BYTES:-500000}"
-            --wl-sc-min-interval "${WL_SC_MIN_INTERVAL_MS:-30}"
-        )
-        [[ "${WL_FRAGMENT:-false}" == "true" ]] && tpl_args+=(
-            --wl-fragment
-            --wl-fragment-length "${WL_FRAGMENT_LENGTH:-50-100}"
-            --wl-fragment-interval "${WL_FRAGMENT_INTERVAL:-10-20}"
-        )
-        [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && tpl_args+=(--wl-download-domain "$WL_DOWNLOAD_DOMAIN")
-        [[ -n "${WL_DOWNLOAD_PATH:-}" ]] && tpl_args+=(--wl-download-path "$WL_DOWNLOAD_PATH")
-        [[ "${WL_CDN_ENABLED:-false}" == "true" && -f "$ffile" ]] && tpl_args+=(--wl-cdn-fronts "$ffile")
-        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${tpl_args[@]}" || \
+        build_remna_tpl_args "$routing_json" "$CLIENT_TEMPLATES_DIR" "$api_url" "$REMNA_API_TOKEN"
+        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${REMNA_TPL_ARGS[@]}" || \
             log_warn "Клиентские шаблоны сохранены локально в ${CLIENT_TEMPLATES_DIR}."
     else
-        local tpl_args=(
-            push-client-templates
-            --routing-lists "$routing_json"
-            --server-domain "$MAIN_DOMAIN"
-            --out-dir "$CLIENT_TEMPLATES_DIR"
-            --xhttp-path "${WL_CDN_XHTTP_PATH:-${XHTTP_PATH:-/assets/stream}}"
-        )
-        [[ "${WL_ANTI_DPI:-false}" == "true" ]] && tpl_args+=(
-            --wl-anti-dpi
-            --wl-xpadding "${WL_XPADDING_BYTES:-100-1000}"
-            --wl-sc-max-post "${WL_SC_MAX_POST_BYTES:-500000}"
-            --wl-sc-min-interval "${WL_SC_MIN_INTERVAL_MS:-30}"
-        )
-        [[ "${WL_FRAGMENT:-false}" == "true" ]] && tpl_args+=(--wl-fragment)
-        [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]] && tpl_args+=(--wl-download-domain "$WL_DOWNLOAD_DOMAIN")
-        [[ "${WL_CDN_ENABLED:-false}" == "true" && -f "$ffile" ]] && tpl_args+=(--wl-cdn-fronts "$ffile")
-        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${tpl_args[@]}" || true
+        build_remna_tpl_args "$routing_json" "$CLIENT_TEMPLATES_DIR"
+        python3 "${SCRIPT_DIR}/tools/remna_api.py" "${REMNA_TPL_ARGS[@]}" || true
         log_info "Готовый серверный профиль Xray сохранён в ${out_profile}."
     fi
 
@@ -502,8 +455,8 @@ whitelist_cdn_add() {
     load_config
     [[ -n "${MAIN_DOMAIN:-}" ]] || die "Конфигурация easy-remna не найдена. Сначала выполните install."
 
-    local prov="" domain="" sni="" host_hdr="" origin_host="" dl_dom="" dl_path="" tag="" note=""
-    local sc_max="0" want_secret="" want_proxy_sub="" do_apply="true"
+    local prov="" domain="" sni="" host_hdr="" origin_host="" dl_dom="" dl_path="" tag="" remark="" note=""
+    local sc_max="0" want_secret="" want_proxy_sub="" want_sep_sq="" do_apply="true"
 
     while (( $# > 0 )); do
         case "$1" in
@@ -515,10 +468,13 @@ whitelist_cdn_add() {
             --download-domain) dl_dom="$2"; shift 2 ;;
             --download-path)   dl_path="$2"; shift 2 ;;
             --tag)             tag="$2"; shift 2 ;;
+            --remark)          remark="$2"; shift 2 ;;
             --sc-max-post)     sc_max="$2"; shift 2 ;;
             --note)            note="$2"; shift 2 ;;
             --origin-secret)   want_secret="true"; shift ;;
             --proxy-sub)       want_proxy_sub="true"; shift ;;
+            --separate-squad)  want_sep_sq="true"; shift ;;
+            --all-users)       want_sep_sq="false"; shift ;;
             --no-apply)        do_apply="false"; shift ;;
             *) die "Неизвестный флаг whitelist cdn-add: $1" ;;
         esac
@@ -558,6 +514,7 @@ whitelist_cdn_add() {
         --sc-max-post "$sc_max" \
         --download-domain "$dl_dom" \
         --download-path "$dl_path" \
+        --remark "$remark" \
         --note "$note")"
 
     WL_ENABLED="true"
@@ -582,6 +539,7 @@ whitelist_cdn_add() {
         [[ -z "${WL_CDN_ORIGIN_SECRET:-}" ]] && WL_CDN_ORIGIN_SECRET="$(gen_alnum 28)"
     fi
     [[ "$want_proxy_sub" == "true" ]] && WL_CDN_PROXY_SUB="true"
+    [[ -n "$want_sep_sq" ]] && WL_SUB_SEPARATE_SQUAD="$want_sep_sq"
 
     save_config
     local act rtag
@@ -717,11 +675,82 @@ whitelist_cdn_test() {
     [[ "$ok_all" == "true" ]] && log_ok "Все CDN-фронты выглядят готовыми!" || log_warn "Есть замечания — см. шпаргалку: easy-remna whitelist cdn-guide"
 }
 
+# Предпросмотр отдельных подключений (connections) в подписке пользователя
+whitelist_sub_preview() {
+    load_config
+    local cc
+    cc="$(_wl_upper "${NODE_COUNTRY:-DE}")"
+    printf '%b=== Подключения (connections) в подписке Remnawave ===%b\n\n' "$C_BOLD" "$C_RESET"
+    printf '  Обычные (прямой трафик на %s, бесплатно):\n' "${MAIN_DOMAIN:-—}"
+    [[ "${ENABLE_XHTTP:-true}" == "true" ]] && \
+        printf '    • %-28s  VLESS + XHTTP (%s) → %s:443\n' "${cc} XHTTP" "${XHTTP_MODE:-auto}" "${MAIN_DOMAIN:-—}"
+    [[ "${ENABLE_HYSTERIA2:-true}" == "true" ]] && \
+        printf '    • %-28s  Hysteria2 (UDP/QUIC) → %s:443\n' "${cc} Hysteria2" "${MAIN_DOMAIN:-—}"
+
+    printf '\n  Отдельные подключения обхода «белых списков» (БС):\n'
+    local has_any="false"
+    local want_ad="${WL_SUB_ANTIDPI_HOST:-}"
+    [[ -z "$want_ad" && "${WL_MODE:-off}" == "anti-dpi" && "${WL_ANTI_DPI:-false}" == "true" ]] && want_ad="true"
+    if [[ "$want_ad" == "true" && "${WL_ANTI_DPI:-false}" == "true" ]]; then
+        printf '    • %-28s  VLESS + XHTTP + padding/xmux → %s:443 [Default-Squad]\n' \
+            "${cc} Обход БС · Anti-DPI" "${MAIN_DOMAIN:-—}"
+        has_any="true"
+    fi
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" ]]; then
+        local sq_label="Default-Squad (всем пользователям)"
+        [[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && sq_label="Whitelist-Bypass (отдельный сквад, выборочно!)"
+        local ffile
+        ffile="$(_wl_fronts_file)"
+        if [[ -f "$ffile" ]]; then
+            python3 - "$ffile" "$cc" "$sq_label" "${SCRIPT_DIR:-$EASY_REMNA_HOME}/tools" <<'PYEOF'
+import json, sys
+from pathlib import Path
+ffile, cc, sq_label, tdir = sys.argv[1:]
+sys.path.insert(0, tdir)
+import remna_api as ra
+fronts = json.loads(Path(ffile).read_text(encoding="utf-8")).get("fronts") or []
+seen = {}
+for fr in fronts:
+    prov = str(fr.get("provider") or "custom").lower()
+    cust = str(fr.get("remark") or "").strip()
+    dup = 0
+    if not cust:
+        seen[prov] = seen.get(prov, 0) + 1
+        dup = seen[prov]
+    rmk = ra.build_cdn_host_remark(cc, provider=prov, short_label=fr.get("short_label", ""), custom_remark=cust, dup_index=dup)
+    dl = f" | split DL → {fr['download_domain']}" if fr.get("download_domain") else ""
+    print(f"    • {rmk:<28}  CDN({prov}) packet-up → {fr.get('domain','—')}:443{dl}  [{sq_label}]")
+PYEOF
+            has_any="true"
+        elif [[ -n "${WL_CDN_DOMAIN:-}" ]]; then
+            printf '    • %-28s  CDN(%s) packet-up → %s:443 [%s]\n' \
+                "${cc} Обход БС · CDN" "${WL_CDN_PROVIDER:-custom}" "$WL_CDN_DOMAIN" "$sq_label"
+            has_any="true"
+        fi
+    fi
+    [[ "$has_any" == "false" ]] && echo "    (не настроены — включите: sudo easy-remna whitelist enable --mode cdn)"
+
+    local sp="${SUB_PREFIX:-}"
+    sp="${sp#/}"; sp="${sp%/}"
+    if [[ "${WL_CDN_ENABLED:-false}" == "true" && "${WL_CDN_PROXY_SUB:-false}" == "true" && -n "$sp" ]]; then
+        printf '\n  Зеркало обновления подписки (работает за БС!):\n'
+        printf '    https://%s/%s/<shortUuid>\n' "${WL_CDN_DOMAIN:-$MAIN_DOMAIN}" "$sp"
+    fi
+
+    local conn_file="${CLIENT_TEMPLATES_DIR}/whitelist-bs-connections.txt"
+    if [[ -f "$conn_file" ]]; then
+        printf '\n  Шаблоны vless:// (%s):\n' "$conn_file"
+        sed 's/^/    /' "$conn_file"
+    fi
+    printf '\n  Полная инструкция по настройке CDN: %s/docs/CDN-SETUP.md\n' "${EASY_REMNA_HOME}"
+}
+
 # Интерактивное или CLI-включение режима обхода БС
 whitelist_enable() {
     load_config
-    local mode="" cdn_dom="" cdn_sni="" cdn_prov="" cdn_host="" cidrs="" dl_dom="" dl_path=""
+    local mode="" cdn_dom="" cdn_sni="" cdn_prov="" cdn_host="" cdn_remark="" cidrs="" dl_dom="" dl_path=""
     local frag="" salamander="" want_secret="" secret_hdr="" secret_val="" want_proxy_sub=""
+    local want_sep_sq="" want_antidpi_conn=""
 
     while (( $# > 0 )); do
         case "$1" in
@@ -730,6 +759,7 @@ whitelist_enable() {
             --cdn-sni)         cdn_sni="$2"; shift 2 ;;
             --cdn-host-header) cdn_host="$2"; shift 2 ;;
             --cdn-provider)    cdn_prov="$2"; shift 2 ;;
+            --remark)          cdn_remark="$2"; shift 2 ;;
             --trusted-cidrs)   cidrs="$2"; shift 2 ;;
             --download-domain) dl_dom="$2"; shift 2 ;;
             --download-path)   dl_path="$2"; shift 2 ;;
@@ -739,6 +769,10 @@ whitelist_enable() {
             --origin-secret-val) secret_val="$2"; want_secret="true"; shift 2 ;;
             --proxy-sub)       want_proxy_sub="true"; shift ;;
             --no-proxy-sub)    want_proxy_sub="false"; shift ;;
+            --separate-squad)  want_sep_sq="true"; shift ;;
+            --all-users)       want_sep_sq="false"; shift ;;
+            --with-antidpi-conn) want_antidpi_conn="true"; shift ;;
+            --no-antidpi-conn)   want_antidpi_conn="false"; shift ;;
             --fragment)        frag="true"; shift ;;
             --no-fragment)     frag="false"; shift ;;
             --salamander)      salamander="true"; shift ;;
@@ -763,6 +797,7 @@ whitelist_enable() {
             WL_ANTI_DPI="true"
             WL_FRAGMENT="${frag:-true}"
             WL_CDN_ENABLED="false"
+            WL_SUB_ANTIDPI_HOST="${want_antidpi_conn:-true}"
             ;;
         2|cdn|single-cdn)
             WL_MODE="cdn"
@@ -816,6 +851,20 @@ whitelist_enable() {
                 WL_CDN_PROXY_SUB="${WL_CDN_PROXY_SUB:-false}"
             fi
 
+            if [[ -n "$want_sep_sq" ]]; then
+                WL_SUB_SEPARATE_SQUAD="$want_sep_sq"
+            elif [[ "${NON_INTERACTIVE:-false}" != "true" ]]; then
+                echo "  Кому выдавать отдельное подключение CDN в подписке?"
+                echo "    1) Всем пользователям (в Default-Squad: появится рядом с обычными XHTTP и Hy2) [по умолчанию]"
+                echo "    2) Выборочно (отдельный сквад 'Whitelist-Bypass' — экономит платный трафик RU CDN)"
+                local sq_ch=""
+                prompt_val sq_ch "Выбор [1-2]" "$([[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && echo 2 || echo 1)"
+                [[ "$sq_ch" == "2" ]] && WL_SUB_SEPARATE_SQUAD="true" || WL_SUB_SEPARATE_SQUAD="false"
+            else
+                WL_SUB_SEPARATE_SQUAD="${WL_SUB_SEPARATE_SQUAD:-false}"
+            fi
+            [[ -n "$want_antidpi_conn" ]] && WL_SUB_ANTIDPI_HOST="$want_antidpi_conn"
+
             prompt_val WL_DOWNLOAD_DOMAIN "Асимметричный XHTTP downloadSettings домен (напр. 2-й CDN; Enter — не разделять)" "${dl_dom:-${WL_DOWNLOAD_DOMAIN:-}}"
             if [[ -n "${WL_DOWNLOAD_DOMAIN:-}" ]]; then
                 prompt_val WL_DOWNLOAD_PATH "Путь downloadSettings (Enter — такой же как CDN XHTTP)" "${dl_path:-${WL_DOWNLOAD_PATH:-}}"
@@ -838,7 +887,8 @@ whitelist_enable() {
                     --origin-host "${MAIN_DOMAIN:-}" \
                     --sc-max-post "${WL_SC_MAX_POST_BYTES:-500000}" \
                     --download-domain "${WL_DOWNLOAD_DOMAIN:-}" \
-                    --download-path "${WL_DOWNLOAD_PATH:-}" >/dev/null || true
+                    --download-path "${WL_DOWNLOAD_PATH:-}" \
+                    --remark "$cdn_remark" >/dev/null || true
             fi
             ;;
         3|ru-bridge)
@@ -888,10 +938,11 @@ whitelist_disable() {
     WL_FRAGMENT="false"
     WL_CDN_ENABLED="false"
     WL_CDN_PROXY_SUB="false"
+    WL_SUB_ANTIDPI_HOST="false"
     WL_HY2_SALAMANDER="false"
     save_config
     whitelist_apply
-    log_ok "Дополнительные настройки обхода белых списков отключены."
+    log_ok "Дополнительные настройки обхода белых списков отключены (устаревшие БС-подключения убраны из подписки)."
 }
 
 whitelist_status() {
@@ -910,6 +961,8 @@ whitelist_status() {
         printf '    Origin-Verify header: %s\n' \
             "$([[ -n "${WL_CDN_ORIGIN_HEADER:-}" && -n "${WL_CDN_ORIGIN_SECRET:-}" ]] && echo "${WL_CDN_ORIGIN_HEADER}: *** (${#WL_CDN_ORIGIN_SECRET} симв.)" || echo 'выкл')"
         printf '    Зеркало подписок CDN: %s\n' "${WL_CDN_PROXY_SUB:-false}"
+        printf '    Выдача в подписке:    %s\n' \
+            "$([[ "${WL_SUB_SEPARATE_SQUAD:-false}" == "true" ]] && echo "отдельный сквад 'Whitelist-Bypass' (выборочно)" || echo "Default-Squad (отдельный connection у всех)")"
         printf '    Split download:       %s\n' "${WL_DOWNLOAD_DOMAIN:-отключено}"
         local cnt=0
         [[ -f "$WL_TRUSTED_IPS_FILE" ]] && cnt="$(grep -c '.' "$WL_TRUSTED_IPS_FILE" 2>/dev/null || echo 0)"
