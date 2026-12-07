@@ -386,3 +386,31 @@ easy-remna/
 ```bash
 bash tests/verify.sh
 ```
+
+## Благодарности
+
+`easy-remna` — это независимый community-автоустановщик, который стал возможен только благодаря титаническому труду разработчиков и исследователей из open-source сообщества. Огромное спасибо:
+
+### Панель управления
+- **Команде [Remnawave](https://github.com/remnawave)** ([документация](https://docs.rw)) — за современную, быструю и продуманную панель управления (`backend`, `subscription-page`, `node`), удобный REST API v3 и активное развитие экосистемы. *(`easy-remna` не является официальным проектом Remnawave.)*
+
+### Ядра, протоколы и транспорты
+- **[Project X / XTLS (`Xray-core`)](https://github.com/XTLS/Xray-core)** — за VLESS, транспорт XHTTP (`packet-up`, `xmux`, `downloadSettings`), TLS ClientHello fragmentation и нативную поддержку Hysteria2.
+- **[Aperture Internet Laboratory (`Hysteria 2`)](https://github.com/apernet/hysteria)** — за протокол Hysteria 2 поверх QUIC и концепцию HTTP/3 masquerade.
+- **[SagerNet (`sing-box`)](https://github.com/SagerNet/sing-box)** — за универсальное кроссплатформенное ядро и формат `.srs` rule-set.
+- **[MetaCubeX (`mihomo`)](https://github.com/MetaCubeX/mihomo)** — за развитие ядра Mihomo (Clash Meta) и бинарных правил `.mrs`.
+
+### Геоданные, маршрутизация и сетевые данные
+- **[runetfreedom (`russia-v2ray-rules-dat`)](https://github.com/runetfreedom/russia-v2ray-rules-dat)** — за регулярно обновляемые российские базы `geoip.dat` и `geosite.dat` с контрольными суммами SHA256.
+- **[SagerNet `sing-geoip`](https://github.com/SagerNet/sing-geoip) / [`sing-geosite`](https://github.com/SagerNet/sing-geosite)** и **[MetaCubeX `meta-rules-dat`](https://github.com/MetaCubeX/meta-rules-dat)** — за готовые клиентские наборы правил маршрутизации.
+- **[RIPE NCC (`RIPEstat`)](https://stat.ripe.net/)** — за открытый BGP API, позволяющий автоматически подтягивать и схлопывать доверенные CIDR-диапазоны CDN.
+
+### Клиентские приложения и смежные панели
+- Авторам и мейнтейнерам **[Happ](https://www.happ.su/)**, **[v2rayNG](https://github.com/2dust/v2rayNG)**, **[v2rayN](https://github.com/2dust/v2rayN)**, **[Karing](https://github.com/KaringX/karing)**, **[FlClash](https://github.com/chen08209/FlClash)**, **[Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev)** и **[Hiddify](https://github.com/hiddify/hiddify-app)** — за удобные клиенты с поддержкой XHTTP, Hysteria2 и гибкой маршрутизации.
+- Командам **[3X-UI (`MHSanaei/3x-ui`)](https://github.com/MHSanaei/3x-ui)** и **[Marzban (`Gozargah/Marzban`)](https://github.com/Gozargah/Marzban)** — за огромный вклад в open-source self-hosted инфраструктуру.
+
+### Базовая инфраструктура и безопасность
+- Разработчикам **[Nginx](https://nginx.org/)**, **[PostgreSQL](https://www.postgresql.org/)**, **[Valkey](https://github.com/valkey-io/valkey)**, **[Docker](https://www.docker.com/)**, **[Let's Encrypt](https://letsencrypt.org/)** и **[EFF Certbot](https://certbot.eff.org/)**, **[Fail2ban](https://github.com/fail2ban/fail2ban)**, **UFW / Netfilter (`iptables`)**, **[OpenSSL](https://www.openssl.org/)**, **[rclone](https://github.com/rclone/rclone)**, **jq**, **SQLite** и **Python**.
+- Всем исследователям, авторам технических разборов DPI / XHTTP / «белых списков» (включая участников антицензурного open-source сообщества), а также пользователям, которые находят баги *(и опечатки в ASCII-баннерах!)* и помогают делать инструмент лучше.
+
+> Если вам полезен `easy-remna`, поддержите звёздами (★) и донатами в первую очередь разработчиков **Remnawave**, **Xray-core**, **Hysteria**, **sing-box**, **mihomo** и **runetfreedom**!
