@@ -22,7 +22,7 @@ if command -v shellcheck >/dev/null 2>&1; then
 fi
 
 echo "==> 2. Проверка синтаксиса Python (py_compile) и JSON"
-python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/generate_readme_assets.py"
+python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/procedural_decoy.py" "${ROOT}/tools/generate_readme_assets.py"
 python3 -c "import json; json.load(open('${ROOT}/config/routing-lists.json'))"
 echo "  [OK] Python и routing-lists.json валидны"
 
@@ -58,6 +58,26 @@ for tid in gd.THEMES:
             assert not external_pat.search(txt), f"External CDN link found in {html_file}"
             assert "remnawave" not in txt.lower() and "vpn" not in txt.lower(), f"Leak keyword in {html_file}"
 print(f"  [OK] Все {len(gd.THEMES)} тем x 2 языка = {len(gd.THEMES)*2} сборок валидны (по {len(required)} файлов, 0 внешних ссылок)")
+
+# 3b. Процедурная генерация: детерминированность по seed + уникальность между разными seed (EN + RU)
+import hashlib
+p1a, p1b, p2, p2ru = tmp / "proc-1a", tmp / "proc-1b", tmp / "proc-2", tmp / "proc-2-ru"
+s1a = gd.generate_site("procedural", "demo.example.org", "en", p1a, seed="a1b2c3d4e5f6")
+s1b = gd.generate_site("procedural", "demo.example.org", "en", p1b, seed="a1b2c3d4e5f6")
+s2  = gd.generate_site("procedural", "demo.example.org", "en", p2,  seed="ff00ee11dd22")
+s2r = gd.generate_site("procedural", "demo.example.org", "ru", p2ru, seed="ff00ee11dd22")
+assert s1a == s1b == "a1b2c3d4e5f6" and s2 == s2r == "ff00ee11dd22"
+for d in (p1a, p1b, p2, p2ru):
+    for rel in required:
+        assert (d / rel).is_file() and (d / rel).stat().st_size > 20, f"Missing {d}/{rel}"
+    for hf in d.glob("*.html"):
+        txt = hf.read_text(encoding="utf-8")
+        assert not external_pat.search(txt), f"External link in {hf}"
+        assert "remnawave" not in txt.lower() and "vpn" not in txt.lower()
+assert (p1a / "index.html").read_text() == (p1b / "index.html").read_text(), "Same seed must be deterministic"
+assert (p1a / "index.html").read_text() != (p2 / "index.html").read_text(), "Different seeds must produce unique sites"
+assert (p1a / "assets/style.css").read_text() != (p2 / "assets/style.css").read_text(), "Different seeds must produce unique CSS palettes"
+print("  [OK] Процедурная генерация (детерминизм по seed, уникальность HTML/CSS/SVG, EN+RU, 0 внешних ссылок)")
 PYEOF
 
 echo "==> 4. Проверка серверных Xray-профилей (single, cascade multi-hop, balancer) и клиентских шаблонов"

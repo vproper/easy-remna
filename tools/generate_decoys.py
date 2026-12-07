@@ -798,15 +798,19 @@ THEMES: Dict[str, Dict[str, Any]] = {
 
 try:
     from decoy_themes_extra import EXTRA_THEMES as _EXTRA_THEMES
+    from procedural_decoy import build_procedural_theme, procedural_card_svg, procedural_hero_svg
     THEMES.update(_EXTRA_THEMES)
 except ImportError:
     import sys as _sys
     _sys.path.insert(0, str(Path(__file__).resolve().parent))
     from decoy_themes_extra import EXTRA_THEMES as _EXTRA_THEMES
+    from procedural_decoy import build_procedural_theme, procedural_card_svg, procedural_hero_svg
     THEMES.update(_EXTRA_THEMES)
 
 
-def _hero_svg(style: str, p: Dict[str, str]) -> str:
+def _hero_svg(style: str, p: Dict[str, str], brand: str = "") -> str:
+    if style.startswith("procedural:"):
+        return procedural_hero_svg(style.split(":", 1)[1], p, brand or "Studio")
     acc = p["accent"]
     surf = p["surface_alt"]
     ink = p["ink"]
@@ -1392,17 +1396,26 @@ def _render_widget(widget: str, lang: str) -> str:
     return ""
 
 
-def generate_site(theme_id: str, domain: str, lang: str, out_dir: Path) -> None:
-    if theme_id not in THEMES:
-        raise ValueError(f"Unknown theme '{theme_id}'. Available: {', '.join(THEMES)}")
+def generate_site(theme_id: str, domain: str, lang: str, out_dir: Path, seed: str = "") -> str:
     if lang not in ("en", "ru"):
         raise ValueError("lang must be 'en' or 'ru'")
 
-    theme = THEMES[theme_id]
+    used_seed = seed
+    if theme_id == "procedural":
+        if not used_seed:
+            import secrets as _secrets
+            used_seed = _secrets.token_hex(6)
+        theme = build_procedural_theme(used_seed)
+    else:
+        if theme_id not in THEMES:
+            raise ValueError(f"Unknown theme '{theme_id}'. Available: procedural, {', '.join(THEMES)}")
+        theme = THEMES[theme_id]
+
     p = theme["palette"]
     c = theme["copy"][lang]
     pages_map = {slug: (ru if lang == "ru" else en) for slug, en, ru in theme["pages"]}
     email = f"{theme['email_prefix']}@{domain}"
+    proc_seed = theme.get("procedural_seed", "")
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "assets").mkdir(exist_ok=True)
@@ -1439,7 +1452,11 @@ def generate_site(theme_id: str, domain: str, lang: str, out_dir: Path) -> None:
     def render_cards(items: List[Any], limit: int = 6) -> str:
         out = []
         for idx, (title, cat, meta, desc) in enumerate(items[:limit]):
-            thumb = _card_svg(idx, p["accent"], p["surface_alt"], p["ink"])
+            thumb = (
+                procedural_card_svg(proc_seed, idx, p)
+                if proc_seed
+                else _card_svg(idx, p["accent"], p["surface_alt"], p["ink"])
+            )
             out.append(
                 f'<article class="card" data-item-group="main" data-category="{html.escape(cat)}">'
                 f'{thumb}<div class="card-body">'
@@ -1461,9 +1478,7 @@ def generate_site(theme_id: str, domain: str, lang: str, out_dir: Path) -> None:
         f'<h3>{html.escape(title)}</h3><p>{html.escape(desc)}</p></div></div>'
         for num, title, desc in c["services"][:2]
     )
-    index_body = f"""    <section class="hero">
-      <div class="container hero-grid">
-        <div>
+    hero_copy_block = f"""        <div>
           <span class="eyebrow">{html.escape(c['eyebrow'])}</span>
           <h1>{html.escape(c['h1'])}</h1>
           <p class="lead">{html.escape(c['lead'])}</p>
@@ -1471,8 +1486,12 @@ def generate_site(theme_id: str, domain: str, lang: str, out_dir: Path) -> None:
             <a class="btn btn-primary" href="/projects.html">{html.escape(c['cta1'])}</a>
             <a class="btn btn-ghost" href="/contact.html">{html.escape(c['cta2'])}</a>
           </div>
-        </div>
-        <div>{_hero_svg(theme['hero_style'], p)}</div>
+        </div>"""
+    hero_art_block = f"        <div>{_hero_svg(theme['hero_style'], p, theme['brand'])}</div>"
+    hero_inner = (hero_art_block + "\n" + hero_copy_block) if theme.get("hero_flip") else (hero_copy_block + "\n" + hero_art_block)
+    index_body = f"""    <section class="hero">
+      <div class="container hero-grid">
+{hero_inner}
       </div>
     </section>
     <div class="container"><div class="stats">{stats_html}</div></div>
@@ -1703,26 +1722,31 @@ def generate_site(theme_id: str, domain: str, lang: str, out_dir: Path) -> None:
         f'{sm_entries}\n</urlset>\n',
         encoding="utf-8",
     )
+    return used_seed
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="easy-remna multi-page decoy site generator (8 themes)")
+    p = argparse.ArgumentParser(description="easy-remna multi-page decoy site generator (16 themes + procedural)")
     p.add_argument("--list", action="store_true", help="Показать список доступных тем")
     p.add_argument("--theme", default="nordic-arch")
+    p.add_argument("--seed", default="", help="Seed для --theme procedural (пусто = случайный)")
     p.add_argument("--domain", default="example.com")
     p.add_argument("--lang", default="en", choices=["en", "ru"])
     p.add_argument("--output", default="")
     args = p.parse_args()
 
     if args.list:
-        print(f"Доступные многостраничные сайты-заглушки ({len(THEMES)} вариантов):")
+        print(f"Доступные многостраничные сайты-заглушки ({len(THEMES)} готовых + procedural):")
+        print("  P. procedural      — Уникальный сайт  | Процедурная генерация бренда, палитры, SVG и текстов")
         for idx, (tid, t) in enumerate(THEMES.items(), 1):
-            print(f"  {idx}. {tid:<15} — {t['brand']:<16} | {t['summary']['ru']}")
+            print(f"  {idx:>2}. {tid:<15} — {t['brand']:<16} | {t['summary']['ru']}")
         return 0
 
     if not args.output:
         p.error("--output is required when not using --list")
-    generate_site(args.theme, args.domain, args.lang, Path(args.output))
+    used_seed = generate_site(args.theme, args.domain, args.lang, Path(args.output), seed=args.seed)
+    if args.theme == "procedural" and used_seed:
+        print(used_seed)
     return 0
 
 

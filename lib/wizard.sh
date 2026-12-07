@@ -529,13 +529,17 @@ _wiz_step_7_cascade() {
 _wiz_step_8_decoy() {
     local count="${#DECOY_THEMES[@]}"
     _wiz_header "Шаг 8" "Многостраничный сайт-заглушка (HTTPS + HTTP/3)" \
-        "Отдаётся всем без авторизации (6 страниц + 404/429/503, 0 внешних CDN, ${count} вариантов)."
-    echo "  0) random          — Случайный выбор из ${count} вариантов [по умолчанию]"
+        "Отдаётся всем без авторизации (6 страниц + 404/429/503, 0 внешних CDN, ${count} готовых + procedural)."
+    echo "  0) random          — Случайный выбор из ${count} готовых тем [по умолчанию]"
     decoy_list_themes | tail -n +2
     local dc=""
-    _wiz_read dc "Выберите номер [0-${count}] или ID темы" "0"
+    _wiz_read dc "Выберите p (процедурный), 0 (random), номер [1-${count}] или ID темы" "0"
     if [[ -z "$dc" || "$dc" == "0" || "$dc" == "random" ]]; then
         DECOY_THEME="random"
+    elif [[ "$dc" == "p" || "$dc" == "P" || "$dc" == "procedural" || "$dc" == "proc" ]]; then
+        DECOY_THEME="procedural"
+        DECOY_SEED="$(gen_hex 6)"
+        log_ok "Выбрана процедурная генерация (seed=${DECOY_SEED})."
     elif [[ "$dc" =~ ^[0-9]+$ ]] && (( dc >= 1 && dc <= count )); then
         DECOY_THEME="${DECOY_THEMES[$((dc - 1))]}"
     elif decoy_resolve_theme "$dc" >/dev/null 2>&1; then
@@ -670,7 +674,7 @@ _wiz_export_env_file() {
         PANEL_COOKIE_GATE PANEL_COOKIE_NAME PANEL_SECRET_PARAM PANEL_SECRET_KEY
         PANEL_REDIRECT_PATH PANEL_LOGOUT_PATH
         SUB_PREFIX SUB_REDIRECT_PATH
-        DECOY_THEME DECOY_LANG
+        DECOY_THEME DECOY_LANG DECOY_SEED
         BLOCK_RU_ON_SERVER BLOCK_TORRENT
         NODE_COUNTRY NODE_NAME NODE_PORT NODE_SECRET_KEY
         SSH_PORT F2B_IGNORE_IPS
@@ -1061,7 +1065,7 @@ _wiz_snapshot_vars() {
         WL_CDN_ENABLED WL_CDN_PROVIDER WL_CDN_DOMAIN WL_CDN_SNI WL_CDN_XHTTP_PATH
         WL_CDN_REALIP_HEADER WL_TRUSTED_PROXY_CIDRS WL_DOWNLOAD_DOMAIN WL_DOWNLOAD_PATH
         WL_HY2_SALAMANDER WL_HY2_SALAMANDER_PASS
-        DECOY_THEME DECOY_LANG
+        DECOY_THEME DECOY_LANG DECOY_SEED
         SSH_PORT F2B_IGNORE_IPS F2B_404_MAXRETRY F2B_429_MAXRETRY F2B_503_MAXRETRY F2B_CHAIN_MAXRETRY
         AUTO_UPDATE_ENABLED AUTO_UPDATE_CALENDAR AUTO_UPDATE_XRAY_BINARY
         BACKUP_ENABLED BACKUP_CALENDAR BACKUP_DIR BACKUP_RETENTION_DAYS

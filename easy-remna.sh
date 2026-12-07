@@ -81,8 +81,9 @@ usage() {
       --role <single|panel|exit|entry|mid>   Роль сервера
       --domain <example.com>                 Основной домен
 
-  easy-remna decoy list                      Список 16 многостраничных заглушек
-  easy-remna decoy switch [theme] [en|ru]    Сменить сайт-заглушку (или random)
+  easy-remna decoy list                      Список 16 заглушек + процедурный режим
+  easy-remna decoy switch [theme] [en|ru]    Сменить сайт-заглушку (procedural / random / ID)
+  easy-remna decoy reroll [en|ru]            Сгенерировать новый уникальный процедурный сайт
 
   easy-remna nginx reload                    Перегенерировать и перезагрузить Nginx
   easy-remna nginx redirect-add </p> <url> [301|302]
@@ -968,7 +969,8 @@ main() {
             case "$sub" in
                 list)   decoy_list_themes ;;
                 switch) require_root; decoy_switch "$@" ;;
-                *)      die "Использование: easy-remna decoy {list|switch [theme] [en|ru]}" ;;
+                reroll) require_root; decoy_reroll "$@" ;;
+                *)      die "Использование: easy-remna decoy {list|switch [theme] [en|ru]|reroll [en|ru]}" ;;
             esac
             ;;
 

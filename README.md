@@ -58,7 +58,7 @@ sudo ./easy-remna.sh
    - Поддержка выделенных **нейтральных случайных поддоменов** (например `edge-a7k2m9p4.example.com`, `cdn-4c8d1e2b.example.com` — без слов `panel`/`sub` в Certificate Transparency логах!) и режима одного домена.
    - Автоматически рандомизируются: логин (14 симв.) и пароль (28 симв.) админа, пользователь/БД/пароль PostgreSQL, логин/пароль метрик, все криптоключи, имя cookie и query-параметр `cookie-gate`, пути редиректа панели/подписок/выхода, префикс подписок, путь XHTTP, порт `remnanode` (`18000–58999`), имя API-токена и тема сайта-заглушки (`random`).
    - Включён `gzip` (требуется для `remnawave/subscription-page` в v3).
-   - **16 многостраничных сайтов-заглушек** (6 страниц + `privacy.html` + `404/429/503.html`, `sitemap.xml`, `robots.txt`, 0 внешних CDN, языки `en` и `ru`).
+   - **16 многостраничных сайтов-заглушек + процедурная генерация (`procedural`)** (6 страниц + `privacy.html` + `404/429/503.html`, `sitemap.xml`, `robots.txt`, 0 внешних CDN, языки `en` и `ru`).
    - Отклонение TLS по голому IP (`ssl_reject_handshake on`).
    - Ротация cookie-gate и редиректов одной командой без обрыва подписок: `sudo easy-remna rotate-secrets`.
 3. **fail2ban: схема банов `404 → 429 → 503`**
@@ -161,7 +161,22 @@ sudo ./easy-remna.sh install --non-interactive --config ./my.env
 | 15 | `fjord-hotel` | Fjord House | Бутик-отель и дровяная баня у фьорда, сезонное расписание |
 | 16 | `forma-wood` | Forma Joinery | Столярная мастерская мебели из массива дуба и ореха, фильтр мебели |
 
-Смена темы на лету (мгновенно обновляет и HTTPS, и HTTP/3):
+### Процедурная генерация заглушек (`procedural`)
+
+Чтобы сайт-заглушка на вашем сервере был **гарантированно уникальным** (не совпал ни с одним шаблоном по бренду, цветовой палитре, SVG-графике и вёрстке), выберите `procedural` в мастере (`p`) или выполните:
+
+```bash
+# Включить процедурную заглушку (уникальный бренд, город, команда, HSL-палитра, SVG, тексты)
+sudo easy-remna decoy switch procedural en
+
+# Перегенерировать совершенно новый уникальный сайт в 1 команду (новый seed)
+sudo easy-remna decoy reroll en
+sudo easy-remna decoy reroll ru
+```
+
+`DECOY_SEED` сохраняется в `/etc/easy-remna/config.env`, поэтому генерация детерминирована при перенастройке домена, но меняется полностью при `decoy reroll`.
+
+Смена готовой темы на лету (мгновенно обновляет и HTTPS, и HTTP/3):
 
 ```bash
 sudo easy-remna decoy switch baltic-bike en
@@ -265,8 +280,9 @@ easy-remna/
 ├── tools/
 │   ├── remna_api.py             # REST API клиент Remnawave v3/v2 + генератор конфигов
 │   ├── remna_migrate.py         # Перенос клиентов (Remnawave, 3x-ui, Marzban)
-│   ├── generate_decoys.py       # Генератор 16 многостраничных заглушек (EN + RU)
+│   ├── generate_decoys.py       # Генератор 16 многостраничных заглушек + procedural (EN/RU)
 │   ├── decoy_themes_extra.py    # Дополнительные 8 тем заглушек
+│   ├── procedural_decoy.py      # Процедурный генератор (бренд, HSL-палитра, SVG, контент)
 │   └── generate_readme_assets.py # Генератор SVG-иллюстраций для README
 └── tests/
     └── verify.sh                # Автоматическая локальная проверка (10 этапов)
