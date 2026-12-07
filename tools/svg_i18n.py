@@ -51,6 +51,9 @@ FONT_REPLACEMENTS: Dict[str, Dict[str, str]] = {
 # Keep strings compact to prevent text overflow inside fixed SVG <rect> boxes!
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
+        # mascot.svg
+        "Страж порта 443": "Port 443 Guardian",
+
         # banner.svg
         "Автоустановщик и менеджер Remnawave v3+ · Запуск в 1 клик":
             "Remnawave v3+ Auto-Installer & CLI Manager · 1-Click Setup",
@@ -192,6 +195,9 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     },
 
     "fa": {
+        # mascot.svg
+        "Страж порта 443": "نگهبان پورت 443",
+
         # banner.svg
         "Автоустановщик и менеджер Remnawave v3+ · Запуск в 1 клик":
             "نصب‌کننده خودکار و مدیر CLI برای \u2066Remnawave v3+\u2069 · نصب با ۱ کلیک",
@@ -341,6 +347,9 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     },
 
     "zh-CN": {
+        # mascot.svg
+        "Страж порта 443": "443 端口守护猫",
+
         # banner.svg
         "Автоустановщик и менеджер Remnawave v3+ · Запуск в 1 клик":
             "Remnawave v3+ 一键自动安装与 CLI 管理工具",

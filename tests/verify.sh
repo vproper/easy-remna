@@ -22,7 +22,7 @@ if command -v shellcheck >/dev/null 2>&1; then
 fi
 
 echo "==> 2. Проверка синтаксиса Python (py_compile) и JSON"
-python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/cdn_helper.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/procedural_decoy.py" "${ROOT}/tools/svg_i18n.py" "${ROOT}/tools/generate_readme_assets.py"
+python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/cdn_helper.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/procedural_decoy.py" "${ROOT}/tools/cat_mascot.py" "${ROOT}/tools/svg_i18n.py" "${ROOT}/tools/generate_readme_assets.py"
 python3 -c "import json; json.load(open('${ROOT}/config/routing-lists.json')); json.load(open('${ROOT}/config/cdn-providers.json'))"
 echo "  [OK] Python, routing-lists.json и cdn-providers.json валидны"
 
@@ -1008,10 +1008,10 @@ for mf in expected:
             resolved = (mf.parent / tgt).resolve()
             assert resolved.exists(), f"Broken link/src in {mf}: {tgt}"
 
-# Проверка 36 SVG (9 базовых ru + 9x3 локализованных en/fa/zh-CN)
+# Проверка 40 SVG (10 базовых ru + 10x3 локализованных en/fa/zh-CN, включая mascot.svg)
 img_root = root / "docs" / "images"
 base_svgs = sorted(p.name for p in img_root.glob("*.svg"))
-assert len(base_svgs) == 9, f"Expected 9 base SVGs, got {len(base_svgs)}: {base_svgs}"
+assert len(base_svgs) == 10, f"Expected 10 base SVGs, got {len(base_svgs)}: {base_svgs}"
 cyr_re = re.compile(r"[\u0400-\u04FF]")
 total_svgs = 0
 for sub in ("",) + locales:

@@ -18,14 +18,48 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import generate_decoys as gd  # noqa: E402
+from cat_mascot import (  # noqa: E402
+    build_standalone_mascot_svg,
+    render_mini_accent_cat,
+    render_mood_badge_cat,
+    render_paw_prints,
+    render_peeking_cat,
+    render_sitting_cat,
+    render_sleeping_cat,
+)
 from procedural_decoy import build_procedural_theme  # noqa: E402
 from svg_i18n import TRANSLATIONS as SVG_I18N_LANGS, localize_svg  # noqa: E402
 
 OUT_DIR = ROOT / "docs" / "images"
 
 
+def write_mascot() -> None:
+    (OUT_DIR / "mascot.svg").write_text(build_standalone_mascot_svg(), encoding="utf-8")
+
+
 def write_banner() -> None:
     n_themes = len(gd.THEMES)
+    banner_cat = render_sitting_cat(
+        x=774,
+        base_y=176,
+        scale=1.18,
+        mood="happy",
+        eye_color="#38bdf8",
+        scarf_color="#38bdf8",
+        scarf_color2="#818cf8",
+        wave=True,
+        shield=True,
+        signal_waves=True,
+        glow_color="#38bdf8",
+        tag_text="443",
+        sparkles=True,
+    )
+    term_nap_cat = render_sleeping_cat(x=1100, base_y=54, scale=0.66, accent="#34d399")
+    banner_paws = render_paw_prints(
+        [(692, 52, 22), (714, 34, 38), (58, 286, -15), (86, 294, 8)],
+        color="#7dd3fc",
+        opacity=0.16,
+    )
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="easy-remna banner">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -93,13 +127,46 @@ def write_banner() -> None:
     <text x="876" y="230" fill="#34d399">✓ UFW: 22, 80, 443 only</text>
     <text x="876" y="250" fill="#fbbf24">★ Готово за 2 мин 12 сек!</text>
   </g>
+  <!-- Mascot Remmy perched on feature pills + napping kitty on terminal -->
+  {banner_paws}
+  {banner_cat}
+  {term_nap_cat}
 </svg>
 """
     (OUT_DIR / "banner.svg").write_text(svg, encoding="utf-8")
 
 
 def write_architecture() -> None:
-    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 520" width="1160" height="520" role="img" aria-label="Port 443 TCP/UDP architecture and cascade diagram">
+    arch_cat = render_sitting_cat(
+        x=1017,
+        base_y=286,
+        scale=1.34,
+        mood="wink",
+        eye_color="#34d399",
+        scarf_color="#fbbf24",
+        scarf_color2="#818cf8",
+        shield=True,
+        glasses=True,
+        signal_waves=True,
+        glow_color="#fbbf24",
+        tag_text="443",
+        sparkles=True,
+    )
+    inet_cat = render_peeking_cat(
+        x=122,
+        edge_y=190,
+        scale=0.68,
+        mood="curious",
+        eye_color="#38bdf8",
+        prop="antenna",
+        scarf_color="#38bdf8",
+    )
+    arch_paws = render_paw_prints(
+        [(902, 130, -25), (924, 114, -8), (112, 368, 12), (132, 392, -10)],
+        color="#38bdf8",
+        opacity=0.14,
+    )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 520" width="1160" height="520" role="img" aria-label="Port 443 TCP/UDP architecture and cascade diagram">
   <defs>
     <marker id="arr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/>
@@ -200,13 +267,36 @@ def write_architecture() -> None:
   <path d="M514,376 L586,356" fill="none" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-g)"/>
   <path d="M514,448 L586,448" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-b)"/>
   <path d="M836,348 L904,348" fill="none" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arr-y)"/>
+
+  <!-- Mascot cats: stealth kitty on Internet box + sysadmin Remmy on Cascade box -->
+  {arch_paws}
+  {inet_cat}
+  {arch_cat}
 </svg>
 """
     (OUT_DIR / "architecture.svg").write_text(svg, encoding="utf-8")
 
 
 def write_routing() -> None:
-    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 330" width="1160" height="330" role="img" aria-label="MAX and Russian services routing matrix">
+    server_cat = render_peeking_cat(
+        x=1070,
+        edge_y=86,
+        scale=0.72,
+        mood="happy",
+        eye_color="#a78bfa",
+        prop="traffic",
+        scarf_color="#a78bfa",
+    )
+    client_cat = render_mood_badge_cat(
+        526,
+        109,
+        scale=0.39,
+        mood="shades",
+        eye_color="#38bdf8",
+        badge_bg="#0c1524",
+        badge_stroke="#38bdf8",
+    )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 330" width="1160" height="330" role="img" aria-label="MAX and Russian services routing matrix">
   <rect width="1160" height="330" rx="16" fill="#0d1117"/>
   <text x="36" y="42" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Маршрутизация трафика: Клиент vs Сервер</text>
   <text x="36" y="64" font-family="system-ui,-apple-system,sans-serif" font-size="13" fill="#94a3b8">Единый источник правил: config/routing-lists.json · Шаблоны: Xray JSON, Sing-box 1.12+, Mihomo YAML, Happ deep-link</text>
@@ -250,13 +340,22 @@ def write_routing() -> None:
   <rect x="616" y="258" width="486" height="30" rx="7" fill="#1a1730" stroke="#a78bfa" stroke-opacity="0.6"/>
   <text x="630" y="278" font-family="ui-monospace,monospace" font-size="12.5" fill="#ede9fe">#4  Мировой трафик</text>
   <text x="1088" y="278" text-anchor="end" font-family="ui-monospace,monospace" font-size="12.5" font-weight="700" fill="#c4b5fd">DIRECT / Cascade Exit</text>
+
+  <!-- Traffic-cop & cool client cats -->
+  {client_cat}
+  {server_cat}
 </svg>
 """
     (OUT_DIR / "routing.svg").write_text(svg, encoding="utf-8")
 
 
 def write_fail2ban_flow() -> None:
-    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 220" width="1160" height="220" role="img" aria-label="Progressive fail2ban 404 to 429 to 503 ban escalation">
+    # 4-stage escalating cat moods inside top-right corner of each card
+    cat_404 = render_mood_badge_cat(243, 88, scale=0.45, mood="curious", eye_color="#38bdf8", badge_bg="#0c1524", badge_stroke="#38bdf8", extra_mark="?")
+    cat_429 = render_mood_badge_cat(525, 88, scale=0.45, mood="suspicious", eye_color="#fbbf24", badge_bg="#1c160b", badge_stroke="#f59e0b", extra_mark="dots")
+    cat_503 = render_mood_badge_cat(807, 88, scale=0.45, mood="angry", eye_color="#fb923c", badge_bg="#1f100f", badge_stroke="#f97316", extra_mark="puff")
+    cat_rec = render_mood_badge_cat(1094, 88, scale=0.45, mood="bouncer", eye_color="#f87171", badge_bg="#210c11", badge_stroke="#ef4444", extra_mark="ban")
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 220" width="1160" height="220" role="img" aria-label="Progressive fail2ban 404 to 429 to 503 ban escalation">
   <defs>
     <marker id="arr-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0,1 L10,5 L0,9 z" fill="#94a3b8"/>
@@ -300,6 +399,12 @@ def write_fail2ban_flow() -> None:
   <line x1="272" y1="125" x2="314" y2="125" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-w)"/>
   <line x1="554" y1="125" x2="596" y2="125" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-w)"/>
   <line x1="836" y1="125" x2="878" y2="125" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-w)"/>
+
+  <!-- Progressive mood cats (curious -> suspicious -> angry -> bouncer) -->
+  {cat_404}
+  {cat_429}
+  {cat_503}
+  {cat_rec}
 </svg>
 """
     (OUT_DIR / "fail2ban-flow.svg").write_text(svg, encoding="utf-8")
@@ -365,12 +470,49 @@ def write_decoys_gallery() -> None:
         parts.append(f'    <text x="{card_w-34}" y="139.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" font-weight="700" fill="{p["accent"]}">{badge}</text>')
         parts.append('  </g>')
 
+    # Detective / disguise cat peeking on top of card #4 + tiny paw accents
+    parts.append(
+        "  "
+        + render_paw_prints([(984, 30, -18), (1006, 44, 12)], color="#34d399", opacity=0.22)
+    )
+    parts.append(
+        "  "
+        + render_peeking_cat(
+            x=total_w - pad_x - 98,
+            edge_y=pad_top,
+            scale=0.80,
+            mood="wink",
+            eye_color="#34d399",
+            prop="detective",
+            scarf_color="#34d399",
+        )
+    )
     parts.append("</svg>\n")
     (OUT_DIR / "decoys-gallery.svg").write_text("\n".join(parts), encoding="utf-8")
 
 
 def write_wizard_preview() -> None:
-    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 360" width="1160" height="360" role="img" aria-label="Interactive wizard and reconfigure terminal preview">
+    wizard_cat = render_peeking_cat(
+        x=1066,
+        edge_y=80,
+        scale=0.76,
+        mood="happy",
+        eye_color="#818cf8",
+        prop="wizard_hat",
+        scarf_color="#818cf8",
+    )
+    chill_cat = render_sitting_cat(
+        x=504,
+        base_y=298,
+        scale=0.58,
+        mood="chill",
+        eye_color="#34d399",
+        scarf_color="#34d399",
+        scarf_color2="#38bdf8",
+        coffee=True,
+        tag_text="",
+    )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 360" width="1160" height="360" role="img" aria-label="Interactive wizard and reconfigure terminal preview">
   <rect width="1160" height="360" rx="16" fill="#0d1117"/>
   <text x="36" y="40" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Интерактивный режим: первичная установка (wizard) и донастройка (reconfigure)</text>
   <text x="36" y="61" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#94a3b8">Одна команда sudo easy-remna — на чистом сервере запускает мастер, на установленном открывает донастройку с diff</text>
@@ -410,6 +552,10 @@ def write_wizard_preview() -> None:
     <text x="608" y="294" fill="#38bdf8">[ 6/6 ] ████████████████████ 100% · doctor OK</text>
     <text x="608" y="314" font-weight="700" fill="#34d399">✅ Донастройка завершена за 9 сек!</text>
   </g>
+
+  <!-- Wizard cat on right terminal + cozy coffee cat in left terminal -->
+  {chill_cat}
+  {wizard_cat}
 </svg>
 """
     (OUT_DIR / "wizard-preview.svg").write_text(svg, encoding="utf-8")
@@ -466,14 +612,44 @@ def write_procedural_showcase() -> None:
             parts.append(f'    <rect x="{14 + si*24}" y="168" width="18" height="12" rx="3" fill="{col}" stroke="{p["border"]}"/>')
         parts.append(f'    <text x="{card_w-12}" y="178" text-anchor="end" font-family="ui-monospace,monospace" font-size="9" fill="{p["muted"]}">{"FLIP" if flip else "STD"} · r={p["radius"]}</text>')
         parts.append(f'    <text x="14" y="198" font-family="ui-monospace,monospace" font-size="9" fill="{p["accent"]}">easy-remna decoy reroll</text>')
+        # Tiny procedural-colored mini cat tinted with this seed's unique accent
+        parts.append("    " + render_mini_accent_cat(card_w - 22, 48, p["accent"], p["bg"], scale=0.29))
         parts.append('  </g>')
 
+    # Painter / artist cat perched on top-right card
+    parts.append(
+        "  "
+        + render_peeking_cat(
+            x=total_w - pad_x - 62,
+            edge_y=78,
+            scale=0.80,
+            mood="happy",
+            eye_color="#a78bfa",
+            prop="artist",
+            scarf_color="#a78bfa",
+        )
+    )
     parts.append("</svg>\n")
     (OUT_DIR / "procedural-showcase.svg").write_text("\n".join(parts), encoding="utf-8")
 
 
 def write_cascade_whitelist() -> None:
-    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 390" width="1160" height="390" role="img" aria-label="Whitelist bypass and cascade topologies">
+    ninja_cat = render_peeking_cat(
+        x=1066,
+        edge_y=80,
+        scale=0.76,
+        mood="wink",
+        eye_color="#34d399",
+        prop="ninja_cloud",
+        scarf_color="#34d399",
+    )
+    failover_cat = render_sleeping_cat(x=1066, base_y=318, scale=0.52, accent="#a78bfa")
+    cascade_paws = render_paw_prints(
+        [(986, 32, 16), (1008, 24, -10)],
+        color="#34d399",
+        opacity=0.20,
+    )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 390" width="1160" height="390" role="img" aria-label="Whitelist bypass and cascade topologies">
   <defs>
     <marker id="ar-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/>
@@ -536,13 +712,36 @@ def write_cascade_whitelist() -> None:
   <line x1="234" y1="337" x2="304" y2="337" stroke="#a78bfa" stroke-width="2" marker-end="url(#ar-p)"/>
   <line x1="518" y1="337" x2="590" y2="337" stroke="#a78bfa" stroke-width="2" marker-end="url(#ar-p)"/>
   <line x1="804" y1="337" x2="856" y2="337" stroke="#34d399" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ar-g)"/>
+
+  <!-- Cloud-hopper ninja cat + standby failover sleeping kitty -->
+  {cascade_paws}
+  {failover_cat}
+  {ninja_cat}
 </svg>
 """
     (OUT_DIR / "cascade-whitelist.svg").write_text(svg, encoding="utf-8")
 
 
 def write_backup_migrate() -> None:
-    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 280" width="1160" height="280" role="img" aria-label="Backup, auto-update with rollback, and client migration diagram">
+    night_cat = render_peeking_cat(
+        x=1066,
+        edge_y=64,
+        scale=0.68,
+        mood="sleepy",
+        eye_color="#fbbf24",
+        prop="nightcap",
+        scarf_color="#fbbf24",
+    )
+    courier_cat = render_peeking_cat(
+        x=478,
+        edge_y=132,
+        scale=0.54,
+        mood="happy",
+        eye_color="#38bdf8",
+        prop="box_parcel",
+        scarf_color="#38bdf8",
+    )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 280" width="1160" height="280" role="img" aria-label="Backup, auto-update with rollback, and client migration diagram">
   <defs>
     <marker id="ar-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/>
@@ -584,6 +783,10 @@ def write_backup_migrate() -> None:
   <rect x="616" y="178" width="486" height="58" rx="8" fill="#10261e" stroke="#34d399" stroke-opacity="0.5"/>
   <text x="632" y="201" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#6ee7b7">04:15 · Автообновление (Pre-backup → Docker + Xray-core + RU geo)</text>
   <text x="632" y="222" font-family="ui-monospace,monospace" font-size="11" fill="#cbd5e1">→ Проверка SHA256 (.dgst) + healthcheck → Автооткат при сбое</text>
+
+  <!-- Courier cat on API migration box + sleepy night-watch backup cat -->
+  {courier_cat}
+  {night_cat}
 </svg>
 """
     (OUT_DIR / "backup-migrate.svg").write_text(svg, encoding="utf-8")
@@ -591,6 +794,7 @@ def write_backup_migrate() -> None:
 
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    write_mascot()
     write_banner()
     write_architecture()
     write_routing()

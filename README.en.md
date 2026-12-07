@@ -11,7 +11,17 @@
 
 # easy-remna
 
-Automated installer and CLI manager for **Remnawave** (latest official v3+, backward-compatible with v2.7+) on **Ubuntu 22.04+/24.04+** and **Debian 12+**.
+<table>
+  <tr>
+    <td width="136" align="center">
+      <img src="docs/images/en/mascot.svg" alt="Remmy — easy-remna cat mascot, Port 443 Guardian" width="124">
+    </td>
+    <td>
+      Automated installer and CLI manager for <strong>Remnawave</strong> (latest official v3+, backward-compatible with v2.7+) on <strong>Ubuntu 22.04+/24.04+</strong> and <strong>Debian 12+</strong>.<br><br>
+      <em>Meet <strong>Remmy</strong> — our cat mascot and Port <code>443</code> Guardian: watching over XHTTP + Hysteria2, dressing up as 16 HTTP/3 decoy sites, hissing at scanners in <code>fail2ban</code>, and napping on the standby failover node while everything purrs.</em>
+    </td>
+  </tr>
+</table>
 
 > **Requirements:** a fresh (or existing Remnawave) VPS with `root` access, your own domain (preferably not in `.ru`/`.su`/`.рф`, unless used as a Russian entry bridge), and ports `22/TCP`, `80/TCP`, `443/TCP`, and `443/UDP` open at your hosting provider. Python utilities rely exclusively on the standard library (`0` pip dependencies).
 

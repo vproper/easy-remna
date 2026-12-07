@@ -11,7 +11,17 @@
 
 # easy-remna
 
-适用于 **Ubuntu 22.04+/24.04+** 和 **Debian 12+** 的 **Remnawave** 自动安装器与 CLI 管理工具（支持最新官方 v3+，向下兼容 v2.7+）。
+<table>
+  <tr>
+    <td width="136" align="center">
+      <img src="docs/images/zh-CN/mascot.svg" alt="Remmy — easy-remna 吉祥物猫咪，443 端口守护猫" width="124">
+    </td>
+    <td>
+      适用于 <strong>Ubuntu 22.04+/24.04+</strong> 和 <strong>Debian 12+</strong> 的 <strong>Remnawave</strong> 自动安装器与 CLI 管理工具（支持最新官方 v3+，向下兼容 v2.7+）。<br><br>
+      <em>来认识一下 <strong>Remmy</strong> — 我们的吉祥物猫咪与 <code>443</code> 端口守护猫：它看守着 XHTTP + Hysteria2，乔装成 16 套 HTTP/3 伪装站点，用 <code>fail2ban</code> 赶走扫描器，并在一切稳定运行时在备用 failover 节点上打盹。</em>
+    </td>
+  </tr>
+</table>
 
 > **前置要求：** 一台干净的（或已部署 Remnawave 的）具备 `root` 权限的 VPS、自有域名（除作为俄罗斯入口中转桥外，建议不要使用 `.ru`/`.su`/`.рф` 域名），以及在服务商防火墙放行端口 `22/TCP`、`80/TCP`、`443/TCP`、`443/UDP`。内置 Python 工具仅依赖标准库（`0` pip 第三方依赖）。
 

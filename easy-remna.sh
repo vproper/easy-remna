@@ -67,8 +67,11 @@ print_banner() {
  | |___  / ___ \  ___) |  | |     |  _ < | |___ | |  | || |\  | / ___ \
  |_____|/_/   \_\|____/   |_|     |_| \_\|_____||_|  |_||_| \_|/_/   \_\
 EOF
-    printf '%b  Remnawave Auto-Installer v%s · XHTTP + Hysteria2 (no Reality) · HTTP/3 Decoy%b\n\n' \
-        "$C_DIM" "$EASY_REMNA_VERSION" "$C_RESET"
+    printf '%b  /\\_/\\  %bRemnawave Auto-Installer v%s · XHTTP + Hysteria2 (no Reality)%b\n' \
+        "${C_CYAN}" "${C_DIM}" "$EASY_REMNA_VERSION" "$C_RESET"
+    printf '%b ( ^.^ ) %bHTTP/3 Decoy · Remmy guards port 443%b\n' \
+        "${C_CYAN}" "${C_DIM}" "$C_RESET"
+    printf '%b  >443<%b\n\n' "${C_CYAN}" "$C_RESET"
 }
 
 usage() {
