@@ -8,6 +8,17 @@
 
 > **Требования:** чистый (или уже настроенный с Remnawave) VPS с `root`-доступом, свой домен (рекомендуется не в зоне `.ru`/`.su`/`.рф`, кроме роли входного РФ-моста) и открытые на стороне хостера порты `22/TCP`, `80/TCP`, `443/TCP`, `443/UDP`. Python-утилиты используют только стандартную библиотеку (`0` pip-зависимостей).
 
+## Инструкции и документация
+
+| Инструкция | О чём внутри |
+|---|---|
+| **[`docs/CLIENTS.md`](docs/CLIENTS.md)** | Подключение клиентов (**Happ, v2rayNG, v2rayN, Karing, Sing-box, Mihomo/FlClash**), выбор обычного vs БС-подключения, проверка маршрутизации и готовая памятка для Telegram |
+| **[`docs/CDN-SETUP.md`](docs/CDN-SETUP.md)** | Обход «белых списков» с **одного зарубежного VPS** (отдельный connection в подписке) — пошаговая настройка **VK Cloud, Yandex, EdgeCenter, Selectel, Gcore, Cloudflare, Fastly, AWS CloudFront, custom** + troubleshooting |
+| **[`docs/CASCADE.md`](docs/CASCADE.md)** | Каскады **`Entry → [Mid] → Exit`**, входной РФ-мост (`ru-bridge`), токены `er-exit://`, мульти-хоп (`--via`), балансировка / авто-failover (`leastPing` / `leastLoad`) и удалённые ноды |
+| **[`docs/MIGRATION.md`](docs/MIGRATION.md)** | Перенос клиентов с **3X-UI** (`x-ui.db` / JSON), **Marzban** (Live API / JSON) и другой панели **Remnawave** (`--to-json`, `--dry-run`, конфликты, сквады, маппинг полей) |
+| **[`docs/BACKUP-RESTORE.md`](docs/BACKUP-RESTORE.md)** | Автобэкапы, шифрование **AES-256-CBC**, отправка в **Telegram**, **rclone** (S3/GDrive/Яндекс Диск), переезд на новый VPS, смена домена (`--domain`) и откат pre-update снапшотов БД |
+| **[`docs/OPERATIONS.md`](docs/OPERATIONS.md)** | DNS и SSL (HTTP-01 / Cloudflare DNS-01), `cookie-gate`, ротация секретов, UFW + `DOCKER-USER`, смена SSH-порта, `fail2ban`, заглушки, обновления с откатом `Xray-core`, кастомный роутинг и решение проблем |
+
 ## Запуск в 1 клик
 
 ```bash
@@ -213,6 +224,8 @@ sudo easy-remna decoy switch random ru
   <img src="docs/images/cascade-whitelist.svg" alt="Топологии каскадов и обхода белых списков" width="100%">
 </p>
 
+> 📖 **Пошаговая инструкция по каскадам (`Entry → [Mid] → Exit`), РФ-мосту и балансировке:** **[`docs/CASCADE.md`](docs/CASCADE.md)**
+
 ### Обход БС как отдельный connection в подписке + настройка CDN
 
 Если у вас **один зарубежный VPS** (без аренды второго РФ-сервера), можно поставить перед ним собственный CDN-ресурс в режиме `cdn` / `single-cdn`. Обычные прямые подключения **не затрагиваются** — обход БС добавляется в подписку Remnawave как **отдельное подключение (`Host`)**:
@@ -249,7 +262,7 @@ sudo easy-remna decoy switch random ru
   <img src="docs/images/backup-migrate.svg" alt="Перенос клиентов, бэкапы AES-256 и автообновление" width="100%">
 </p>
 
-> 📖 **Пошаговая инструкция по переносу клиентов с 3X-UI (`x-ui.db` / JSON), Marzban (Live API / JSON) и другой панели Remnawave:** **[`docs/MIGRATION.md`](docs/MIGRATION.md)** *(таблица маппинга полей, `--to-json`, `--dry-run`, стратегии конфликтов, выбор сквадов и диагностика ошибок)*.
+> 📖 **Подробные инструкции:** перенос клиентов с **3X-UI / Marzban / Remnawave** — **[`docs/MIGRATION.md`](docs/MIGRATION.md)** · бэкапы **AES-256 / Telegram / rclone** и переезд на новый VPS / домен — **[`docs/BACKUP-RESTORE.md`](docs/BACKUP-RESTORE.md)** · эксплуатация и troubleshooting — **[`docs/OPERATIONS.md`](docs/OPERATIONS.md)**.
 
 ## Основные команды CLI
 
@@ -345,8 +358,12 @@ easy-remna/
 │   ├── cascade.sh               # Каскады Entry → [Mid] → Exit и failover-балансировка
 │   └── whitelist.sh             # Обход «белых списков» / DPI (anti-dpi, cdn, ru-bridge)
 ├── docs/
+│   ├── CLIENTS.md               # Подключение клиентов (Happ, v2rayNG, v2rayN, Sing-box, Mihomo) + памятка
 │   ├── CDN-SETUP.md             # Полная пошаговая инструкция по настройке всех 9 CDN + troubleshooting
+│   ├── CASCADE.md               # Каскады Entry → [Mid] → Exit, РФ-мост и балансировка / failover
 │   ├── MIGRATION.md             # Пошаговая инструкция по переносу клиентов с 3X-UI, Marzban и Remnawave
+│   ├── BACKUP-RESTORE.md        # Бэкапы (AES-256, Telegram, rclone), переезд на новый VPS и смена домена
+│   ├── OPERATIONS.md            # DNS/SSL, cookie-gate, UFW, fail2ban, обновления, роутинг и troubleshooting
 │   └── images/                  # SVG-баннер, схемы архитектуры/маршрутизации/fail2ban и галерея заглушек
 ├── tools/
 │   ├── remna_api.py             # REST API клиент Remnawave v3/v2 + генератор конфигов
