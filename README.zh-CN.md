@@ -453,4 +453,11 @@ bash tests/verify.sh
 - 感谢 **[Nginx](https://nginx.org/)**、**[PostgreSQL](https://www.postgresql.org/)**、**[Valkey](https://github.com/valkey-io/valkey)**、**[Docker](https://www.docker.com/)**、**[Let's Encrypt](https://letsencrypt.org/)** 与 **[EFF Certbot](https://certbot.eff.org/)**、**[Fail2ban](https://github.com/fail2ban/fail2ban)**、**UFW / Netfilter (`iptables`)**、**[OpenSSL](https://www.openssl.org/)**、**[rclone](https://github.com/rclone/rclone)**、**jq**、**SQLite** 与 **Python** 的开发者。
 - 感谢所有 DPI / XHTTP / “白名单”技术研究者与分析文章作者（包括开源反审查社区成员），以及积极反馈 Bug*（甚至指出 ASCII 横幅拼写错误！）*、帮助改进工具的每一位用户。
 
+### 吉祥物与猫咪后援团 🐾
+- **[Remmy](docs/images/zh-CN/mascot.svg)** — 我们的官方吉祥物猫咪、忠职的 `443` 端口守护猫，一直在 README 和 CLI 横幅里迎接每一位用户。
+- **示意图里的全体猫咪伙伴** — 戴眼镜眨眼的运维猫、好奇的天线猫、手持 `DIRECT`/`BLOCK` 指挥牌的交警猫、戴墨镜的酷炫客户端猫、`fail2ban` 四阶段守卫猫（`404 → 429 → 503 → Recidive`）、戴礼帽与单片眼镜的伪装侦探猫、戴星空帽的 `wizard` 魔法猫、端着咖啡的摸鱼猫、戴贝雷帽的画家猫、各具专属配色的程序化迷你猫、踏在 CDN 云朵上的忍者猫、负责迁移的快递猫、值守深夜备份的睡帽猫，以及安心趴在终端和备用 failover 节点上打盹的猫咪。
+- **以及全世界的每一只猫咪** — 家猫、流浪猫与救助站里的毛孩子们；那些总在部署到一半时踩过键盘、趴在路由器和笔记本上取暖、在疲惫时发出呼噜声，并提醒我们互联网最初为何如此温暖的可爱生灵。
+
 > 如果 `easy-remna` 对您有所帮助，请优先为 **Remnawave**、**Xray-core**、**Hysteria**、**sing-box**、**mihomo** 和 **runetfreedom** 的开发者点亮 Star（★）并提供赞助支持！
+>
+> 🐾 **来自我们和 Remmy 的一份小小请求：** 如果条件允许，请用一点零花钱、猫粮狗粮、药品、志愿服务或转发领养信息，支持您身边**值得信赖的流浪动物救助站 / 收容所**。善意不分大小，哪怕只是一杯咖啡的钱，对毛孩子们来说也真的非常重要、非常需要。💛

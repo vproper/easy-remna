@@ -461,4 +461,11 @@ bash tests/verify.sh
 - The developers of **[Nginx](https://nginx.org/)**, **[PostgreSQL](https://www.postgresql.org/)**, **[Valkey](https://github.com/valkey-io/valkey)**, **[Docker](https://www.docker.com/)**, **[Let's Encrypt](https://letsencrypt.org/)** and **[EFF Certbot](https://certbot.eff.org/)**, **[Fail2ban](https://github.com/fail2ban/fail2ban)**, **UFW / Netfilter (`iptables`)**, **[OpenSSL](https://www.openssl.org/)**, **[rclone](https://github.com/rclone/rclone)**, **jq**, **SQLite**, and **Python**.
 - All researchers and authors of technical deep-dives on DPI / XHTTP / whitelists (including the anti-censorship open-source community), plus every user who reports bugs *(and typos in ASCII banners!)* and helps make this tool better.
 
+### Mascot & Feline Support 🐾
+- **[Remmy](docs/images/en/mascot.svg)** — our official cat mascot and tireless Port `443` Guardian who greets you in the README and the CLI banner.
+- **The entire diagram cat crew** — the winking sysadmin cat in glasses, curious antenna cat, `DIRECT`/`BLOCK` traffic-cop cat, cool shades client cat, the four escalating `fail2ban` cats (`404 → 429 → 503 → Recidive`), incognito detective cat with fedora and monocle, starry-hat `wizard` cat, chill coffee cat, painter cat in a beret, the procedural accent mini-cats, cloud-hopper ninja cat, migration courier cat, sleepy night-watch backup cat, and the cats peacefully napping on the terminal and standby failover node.
+- **And every cat in the world** — pampered house cats, stray cats, and shelter cats alike; the ones stepping across keyboards mid-deploy, keeping warm on routers and laptops, purring through tough days, and reminding us what the internet was really built for.
+
 > If you find `easy-remna` useful, please show your support first with stars (★) and donations to the developers of **Remnawave**, **Xray-core**, **Hysteria**, **sing-box**, **mihomo**, and **runetfreedom**!
+>
+> 🐾 **And one more heartfelt request from us and Remmy:** if you can, please chip in a small donation — or help with food, medicine, volunteering, or sharing adoption posts — for a **trusted local animal shelter or rescue** near you. No contribution is too small; even the price of a single cup of coffee truly matters and helps save lives. 💛
