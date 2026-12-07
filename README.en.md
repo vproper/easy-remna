@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/banner.svg" alt="easy-remna — Remnawave v3+ Auto-Installer" width="100%">
+  <img src="docs/images/en/banner.svg" alt="easy-remna — Remnawave v3+ Auto-Installer" width="100%">
 </p>
 
 # easy-remna
@@ -131,7 +131,7 @@ sudo ./easy-remna.sh --lang en
 ## Port 443 Split Architecture
 
 <p align="center">
-  <img src="docs/images/architecture.svg" alt="Port 443 TCP/UDP split and cascade architecture" width="100%">
+  <img src="docs/images/en/architecture.svg" alt="Port 443 TCP/UDP split and cascade architecture" width="100%">
 </p>
 
 > If Hysteria2 is disabled (or the `panel` role is selected), Nginx automatically enables native `listen 443 quic reuseport; http3 on;`.
@@ -139,13 +139,13 @@ sudo ./easy-remna.sh --lang en
 ## MAX & RU Routing
 
 <p align="center">
-  <img src="docs/images/routing.svg" alt="MAX and Russian services routing" width="100%">
+  <img src="docs/images/en/routing.svg" alt="MAX and Russian services routing" width="100%">
 </p>
 
 ## Quick Start
 
 <p align="center">
-  <img src="docs/images/wizard-preview.svg" alt="Interactive wizard and reconfigure preview" width="100%">
+  <img src="docs/images/en/wizard-preview.svg" alt="Interactive wizard and reconfigure preview" width="100%">
 </p>
 
 ### Interactive Wizard ("Answer & Sit Back")
@@ -184,7 +184,7 @@ After installation, the global `easy-remna` command is available everywhere, and
 ## 16 Multi-Page Decoy Websites
 
 <p align="center">
-  <img src="docs/images/decoys-gallery.svg" alt="Gallery of 16 multi-page decoy websites" width="100%">
+  <img src="docs/images/en/decoys-gallery.svg" alt="Gallery of 16 multi-page decoy websites" width="100%">
 </p>
 
 | # | ID | Name | Theme & interactive feature |
@@ -209,7 +209,7 @@ After installation, the global `easy-remna` command is available everywhere, and
 ### Procedural Decoy Generation (`procedural`)
 
 <p align="center">
-  <img src="docs/images/procedural-showcase.svg" alt="Examples of procedurally generated decoy websites" width="100%">
+  <img src="docs/images/en/procedural-showcase.svg" alt="Examples of procedurally generated decoy websites" width="100%">
 </p>
 
 To ensure your server's decoy website is **guaranteed unique** (never sharing a brand name, color palette, SVG artwork, or layout with any built-in template), choose `procedural` in the wizard (`p`) or run:
@@ -235,7 +235,7 @@ sudo easy-remna decoy switch random ru
 ## fail2ban Ban Scheme (`404 → 429 → 503`)
 
 <p align="center">
-  <img src="docs/images/fail2ban-flow.svg" alt="fail2ban ban escalation 404 -> 429 -> 503 -> Recidive" width="100%">
+  <img src="docs/images/en/fail2ban-flow.svg" alt="fail2ban ban escalation 404 -> 429 -> 503 -> Recidive" width="100%">
 </p>
 
 | Jail | Trigger | Threshold | Window | Base ban (doubles ×2) |
@@ -251,7 +251,7 @@ sudo easy-remna decoy switch random ru
 ## Cascades & Whitelist Bypass
 
 <p align="center">
-  <img src="docs/images/cascade-whitelist.svg" alt="Cascade and whitelist bypass topologies" width="100%">
+  <img src="docs/images/en/cascade-whitelist.svg" alt="Cascade and whitelist bypass topologies" width="100%">
 </p>
 
 > 📖 **Step-by-step guide for cascades (`Entry → [Mid] → Exit`), Russian entry bridge, and load balancing:** **[`docs/en/CASCADE.md`](docs/en/CASCADE.md)**
@@ -291,7 +291,7 @@ Key highlights:
 ## Backups, Auto-Updates & Client Migration
 
 <p align="center">
-  <img src="docs/images/backup-migrate.svg" alt="Client migration, AES-256 backups, and auto-updates" width="100%">
+  <img src="docs/images/en/backup-migrate.svg" alt="Client migration, AES-256 backups, and auto-updates" width="100%">
 </p>
 
 > 📖 **Detailed guides:** migrating users from **3X-UI / Marzban / Remnawave** — **[`docs/en/MIGRATION.md`](docs/en/MIGRATION.md)** · **AES-256 / Telegram / rclone** backups and moving to a new VPS / domain — **[`docs/en/BACKUP-RESTORE.md`](docs/en/BACKUP-RESTORE.md)** · operations & troubleshooting — **[`docs/en/OPERATIONS.md`](docs/en/OPERATIONS.md)**.

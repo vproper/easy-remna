@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 520" width="1160" height="520" role="img" aria-label="Port 443 TCP/UDP architecture and cascade diagram">
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L10,5 L0,9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L10,5 L0,9 z" fill="#a78bfa"/>
+    </marker>
+    <marker id="arr-y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L10,5 L0,9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect width="1160" height="520" rx="16" fill="#0d1117"/>
+  <text x="36" y="42" font-family="system-ui,-apple-system,sans-serif" font-size="21" font-weight="700" fill="#f8fafc">Port 443 (TCP + UDP) Split &amp; Cascade Architecture</text>
+  <text x="36" y="64" font-family="system-ui,-apple-system,sans-serif" font-size="13" fill="#94a3b8">Public ports ONLY: 22/TCP (SSH), 80/TCP (ACME → 301), 443/TCP &amp; 443/UDP · DOCKER-USER guarded · No Reality</text>
+
+  <!-- Internet / Client Box -->
+  <rect x="34" y="190" width="176" height="140" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="122" y="226" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#f8fafc">Internet</text>
+  <text x="122" y="250" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#7dd3fc">Browsers / DPI</text>
+  <text x="122" y="270" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#6ee7b7">VPN Clients</text>
+  <text x="122" y="294" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#fbbf24">UFW + fail2ban</text>
+  <text x="122" y="312" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#94a3b8">(80, 443 only)</text>
+
+  <!-- TCP 443 Nginx -->
+  <rect x="278" y="92" width="236" height="202" rx="12" fill="#111d2e" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="396" y="122" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#7dd3fc">Nginx · TCP 443</text>
+  <text x="396" y="142" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">TLS 1.2/1.3 · HTTP/2 · gzip</text>
+  <text x="396" y="159" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">Alt-Svc: h3=":443" · Real-IP</text>
+  <line x1="296" y1="173" x2="496" y2="173" stroke="#1e3a5f"/>
+  <g font-family="ui-monospace,monospace" font-size="11.5" fill="#e2e8f0">
+    <text x="296" y="196">• /  → Decoy site (no auth)</text>
+    <text x="296" y="217">• /xhttp → grpc_pass unix sock</text>
+    <text x="296" y="238">• /cdn   → HTTP/1.1 packet-up</text>
+    <text x="296" y="259">• &lt;rand1&gt; → Cookie-gate Panel</text>
+    <text x="296" y="280">• &lt;rand2&gt; → Subscription Page</text>
+  </g>
+
+  <!-- UDP 443 Hysteria2 -->
+  <rect x="278" y="324" width="236" height="152" rx="12" fill="#102520" stroke="#34d399" stroke-width="1.8"/>
+  <text x="396" y="354" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#6ee7b7">Hysteria2 · UDP 443</text>
+  <text x="396" y="374" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">Xray-core native QUIC / h3</text>
+  <line x1="296" y1="388" x2="496" y2="388" stroke="#1b4332"/>
+  <g font-family="ui-monospace,monospace" font-size="11.5" fill="#e2e8f0">
+    <text x="296" y="412">• Auth OK → Xray Proxy</text>
+    <text x="296" y="434">• Browser/DPI → HTTP/3 masq</text>
+    <text x="310" y="454" fill="#6ee7b7">→ 127.0.0.1:8088 (Decoy)</text>
+  </g>
+
+  <!-- Right Services Column (127.0.0.1) -->
+  <!-- Decoy -->
+  <rect x="590" y="92" width="246" height="72" rx="10" fill="#161b22" stroke="#64748b" stroke-width="1.4"/>
+  <text x="713" y="119" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14.5" font-weight="700" fill="#f8fafc">16 Decoy Websites</text>
+  <text x="713" y="140" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">/var/www/decoy · HTTPS + HTTP/3</text>
+  <text x="713" y="156" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#6ee7b7">6 pages + 404/429/503 · 0 CDN</text>
+
+  <!-- Remnawave Panel + Sub -->
+  <rect x="590" y="182" width="246" height="92" rx="10" fill="#1a1730" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="713" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14.5" font-weight="700" fill="#c4b5fd">Remnawave v3 Stack</text>
+  <text x="713" y="229" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#e2e8f0">Panel :3000 · SubPage :3010</text>
+  <text x="713" y="248" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">PostgreSQL 18 · Valkey 9</text>
+  <text x="713" y="264" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#fbbf24">127.0.0.1 only (UFW blocked)</text>
+
+  <!-- Remnanode Xray -->
+  <rect x="590" y="294" width="246" height="108" rx="10" fill="#102520" stroke="#34d399" stroke-width="1.6"/>
+  <text x="713" y="320" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14.5" font-weight="700" fill="#6ee7b7">Remnanode (Xray-core)</text>
+  <text x="713" y="341" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#e2e8f0">XHTTP sock + Hy2 UDP 443</text>
+  <text x="713" y="360" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#fca5a5">BLOCK: MAX + RU + Metadata</text>
+  <text x="713" y="379" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#94a3b8">Auto-update + SHA256 rollback</text>
+
+  <!-- Loopback 8088 -->
+  <rect x="590" y="420" width="246" height="56" rx="10" fill="#161b22" stroke="#38bdf8" stroke-dasharray="5 3"/>
+  <text x="713" y="445" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#7dd3fc">Nginx 127.0.0.1:8088</text>
+  <text x="713" y="464" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#94a3b8">HTTP/3 masquerade → same Decoy</text>
+
+  <!-- Far Right: Internet / Cascade Exit -->
+  <rect x="908" y="286" width="218" height="124" rx="12" fill="#1d1829" stroke="#fbbf24" stroke-width="1.6"/>
+  <text x="1017" y="315" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#fde68a">Egress / Cascade</text>
+  <text x="1017" y="338" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#e2e8f0">Single: DIRECT → Internet</text>
+  <line x1="924" y1="350" x2="1110" y2="350" stroke="#3b334f"/>
+  <text x="1017" y="370" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#c4b5fd">Cascade: Entry → Exit</text>
+  <text x="1017" y="388" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#94a3b8">XHTTP+TLS / Hy2 + fragment</text>
+  <text x="1017" y="403" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#6ee7b7">leastPing / leastLoad</text>
+
+  <!-- Arrows -->
+  <path d="M210,232 L274,185" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arr-b)"/>
+  <text x="226" y="192" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#7dd3fc">TCP 443</text>
+
+  <path d="M210,285 L274,385" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arr-g)"/>
+  <text x="218" y="355" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#6ee7b7">UDP 443</text>
+
+  <path d="M514,132 L586,128" fill="none" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr-b)"/>
+  <path d="M514,228 L586,228" fill="none" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arr-p)"/>
+  <path d="M514,274 L586,326" fill="none" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-g)"/>
+  <path d="M514,376 L586,356" fill="none" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-g)"/>
+  <path d="M514,448 L586,448" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-b)"/>
+  <path d="M836,348 L904,348" fill="none" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arr-y)"/>
+</svg>

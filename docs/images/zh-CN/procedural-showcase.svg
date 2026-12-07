@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1174 310" width="1174" height="310" role="img" aria-label="Procedural decoy websites showcase">
+  <rect width="1174" height="310" rx="16" fill="#0d1117"/>
+  <text x="28" y="38" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">程序化伪装站生成：4 个不同 seed → 4 个独一无二的网站</text>
+  <text x="28" y="59" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,-apple-system,sans-serif" font-size="12.5" fill="#94a3b8">每台服务器生成专属品牌、行业、城市、团队、明暗 HSL 配色、几何 SVG 图形与镜像布局</text>
+  <g transform="translate(28,78)">
+    <rect width="266" height="210" rx="11" fill="#201319" stroke="#48323c" stroke-width="1.6"/>
+    <path d="M0,11 Q0,0 11,0 L255,0 Q266,0 266,11 L266,26 L0,26 Z" fill="#36262d"/>
+    <text x="12" y="16.5" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9.5" font-weight="700" fill="#5ee27d">seed=a1b2c3d4e5f6</text>
+    <text x="256" y="16.5" text-anchor="end" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#b49ca8">FILTER</text>
+    <rect x="14" y="38" width="18" height="18" rx="4" fill="#5ee27d"/>
+    <text x="39" y="51" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="13.5" font-weight="800" fill="#f2eef0">Cairn Journal</text>
+    <text x="14" y="69" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="10" fill="#b49ca8">Porto, Portugal</text>
+    <rect x="14" y="82" width="122" height="8" rx="3" fill="#f2eef0" opacity="0.8"/>
+    <rect x="14" y="96" width="96" height="6" rx="3" fill="#b49ca8" opacity="0.45"/>
+    <rect x="14" y="110" width="54" height="16" rx="4" fill="#5ee27d"/>
+    <rect x="148" y="78" width="100" height="58" rx="6" fill="#36262d" stroke="#48323c"/>
+    <circle cx="178" cy="107" r="15" fill="#5ee27d" opacity="0.8"/>
+    <rect x="200" y="90" width="36" height="32" rx="4" fill="#5ee27d" opacity="0.28"/>
+    <text x="14" y="154" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="9.5" fill="#b49ca8">Thread-sewn books on craft, landsc…</text>
+    <rect x="14" y="168" width="18" height="12" rx="3" fill="#201319" stroke="#48323c"/>
+    <rect x="38" y="168" width="18" height="12" rx="3" fill="#36262d" stroke="#48323c"/>
+    <rect x="62" y="168" width="18" height="12" rx="3" fill="#5ee27d" stroke="#48323c"/>
+    <rect x="86" y="168" width="18" height="12" rx="3" fill="#f2eef0" stroke="#48323c"/>
+    <text x="254" y="178" text-anchor="end" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#b49ca8">STD · r=5px</text>
+    <text x="14" y="198" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#5ee27d">easy-remna decoy reroll</text>
+  </g>
+  <g transform="translate(312,78)">
+    <rect width="266" height="210" rx="11" fill="#f8f6f4" stroke="#dad2ce" stroke-width="1.6"/>
+    <path d="M0,11 Q0,0 11,0 L255,0 Q266,0 266,11 L266,26 L0,26 Z" fill="#ede7e4"/>
+    <text x="12" y="16.5" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9.5" font-weight="700" fill="#1e5b82">seed=ff00ee11dd22</text>
+    <text x="256" y="16.5" text-anchor="end" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#6d5e55">FAQ</text>
+    <rect x="14" y="38" width="18" height="18" rx="4" fill="#1e5b82"/>
+    <text x="39" y="51" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="13.5" font-weight="800" fill="#241d19">Tundra Foundry</text>
+    <text x="14" y="69" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="10" fill="#6d5e55">Brno, Czechia</text>
+    <rect x="122" y="82" width="122" height="8" rx="3" fill="#241d19" opacity="0.8"/>
+    <rect x="122" y="96" width="96" height="6" rx="3" fill="#6d5e55" opacity="0.45"/>
+    <rect x="122" y="110" width="54" height="16" rx="4" fill="#1e5b82"/>
+    <rect x="14" y="78" width="100" height="58" rx="6" fill="#ede7e4" stroke="#dad2ce"/>
+    <circle cx="44" cy="107" r="15" fill="#1e5b82" opacity="0.8"/>
+    <rect x="66" y="90" width="36" height="32" rx="4" fill="#1e5b82" opacity="0.28"/>
+    <text x="14" y="154" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="9.5" fill="#6d5e55">Small-batch objects shaped by hand…</text>
+    <rect x="14" y="168" width="18" height="12" rx="3" fill="#f8f6f4" stroke="#dad2ce"/>
+    <rect x="38" y="168" width="18" height="12" rx="3" fill="#ede7e4" stroke="#dad2ce"/>
+    <rect x="62" y="168" width="18" height="12" rx="3" fill="#1e5b82" stroke="#dad2ce"/>
+    <rect x="86" y="168" width="18" height="12" rx="3" fill="#241d19" stroke="#dad2ce"/>
+    <text x="254" y="178" text-anchor="end" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#6d5e55">FLIP · r=8px</text>
+    <text x="14" y="198" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#1e5b82">easy-remna decoy reroll</text>
+  </g>
+  <g transform="translate(596,78)">
+    <rect width="266" height="210" rx="11" fill="#19111a" stroke="#443248" stroke-width="1.6"/>
+    <path d="M0,11 Q0,0 11,0 L255,0 Q266,0 266,11 L266,26 L0,26 Z" fill="#322136"/>
+    <text x="12" y="16.5" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9.5" font-weight="700" fill="#45da56">seed=7c9e2a4b1f08</text>
+    <text x="256" y="16.5" text-anchor="end" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#b09cb4">FILTER</text>
+    <rect x="14" y="38" width="18" height="18" rx="4" fill="#45da56"/>
+    <text x="39" y="51" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="13.5" font-weight="800" fill="#f1eef2">Vektor Editions</text>
+    <text x="14" y="69" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="10" fill="#b09cb4">Brno, Czechia</text>
+    <rect x="14" y="82" width="122" height="8" rx="3" fill="#f1eef2" opacity="0.8"/>
+    <rect x="14" y="96" width="96" height="6" rx="3" fill="#b09cb4" opacity="0.45"/>
+    <rect x="14" y="110" width="54" height="16" rx="4" fill="#45da56"/>
+    <rect x="148" y="78" width="100" height="58" rx="6" fill="#322136" stroke="#443248"/>
+    <circle cx="178" cy="107" r="15" fill="#45da56" opacity="0.8"/>
+    <rect x="200" y="90" width="36" height="32" rx="4" fill="#45da56" opacity="0.28"/>
+    <text x="14" y="154" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="9.5" fill="#b09cb4">Independent print editions typeset…</text>
+    <rect x="14" y="168" width="18" height="12" rx="3" fill="#19111a" stroke="#443248"/>
+    <rect x="38" y="168" width="18" height="12" rx="3" fill="#322136" stroke="#443248"/>
+    <rect x="62" y="168" width="18" height="12" rx="3" fill="#45da56" stroke="#443248"/>
+    <rect x="86" y="168" width="18" height="12" rx="3" fill="#f1eef2" stroke="#443248"/>
+    <text x="254" y="178" text-anchor="end" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#b09cb4">STD · r=5px</text>
+    <text x="14" y="198" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#45da56">easy-remna decoy reroll</text>
+  </g>
+  <g transform="translate(880,78)">
+    <rect width="266" height="210" rx="11" fill="#14131b" stroke="#353248" stroke-width="1.6"/>
+    <path d="M0,11 Q0,0 11,0 L255,0 Q266,0 266,11 L266,26 L0,26 Z" fill="#29263c"/>
+    <text x="12" y="16.5" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9.5" font-weight="700" fill="#b064e5">seed=3d8b5e109a44</text>
+    <text x="256" y="16.5" text-anchor="end" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#9f9cb4">FAQ</text>
+    <rect x="14" y="38" width="18" height="18" rx="4" fill="#b064e5"/>
+    <text x="39" y="51" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="13.5" font-weight="800" fill="#eeeef2">Riven Workshop</text>
+    <text x="14" y="69" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="10" fill="#9f9cb4">Utrecht, Netherlands</text>
+    <rect x="14" y="82" width="122" height="8" rx="3" fill="#eeeef2" opacity="0.8"/>
+    <rect x="14" y="96" width="96" height="6" rx="3" fill="#9f9cb4" opacity="0.45"/>
+    <rect x="14" y="110" width="54" height="16" rx="4" fill="#b064e5"/>
+    <rect x="148" y="78" width="100" height="58" rx="6" fill="#29263c" stroke="#353248"/>
+    <circle cx="178" cy="107" r="15" fill="#b064e5" opacity="0.8"/>
+    <rect x="200" y="90" width="36" height="32" rx="4" fill="#b064e5" opacity="0.28"/>
+    <text x="14" y="154" font-family="'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif" font-size="9.5" fill="#9f9cb4">Honest hardwood, stoneware, and br…</text>
+    <rect x="14" y="168" width="18" height="12" rx="3" fill="#14131b" stroke="#353248"/>
+    <rect x="38" y="168" width="18" height="12" rx="3" fill="#29263c" stroke="#353248"/>
+    <rect x="62" y="168" width="18" height="12" rx="3" fill="#b064e5" stroke="#353248"/>
+    <rect x="86" y="168" width="18" height="12" rx="3" fill="#eeeef2" stroke="#353248"/>
+    <text x="254" y="178" text-anchor="end" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#9f9cb4">STD · r=5px</text>
+    <text x="14" y="198" font-family="ui-monospace,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',monospace" font-size="9" fill="#b064e5">easy-remna decoy reroll</text>
+  </g>
+</svg>

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/banner.svg" alt="easy-remna — Remnawave v3+ 自动安装器" width="100%">
+  <img src="docs/images/zh-CN/banner.svg" alt="easy-remna — Remnawave v3+ 自动安装器" width="100%">
 </p>
 
 # easy-remna
@@ -125,7 +125,7 @@ sudo ./easy-remna.sh
 ## 443 端口分流架构
 
 <p align="center">
-  <img src="docs/images/architecture.svg" alt="443 TCP/UDP 端口分流与级联架构" width="100%">
+  <img src="docs/images/zh-CN/architecture.svg" alt="443 TCP/UDP 端口分流与级联架构" width="100%">
 </p>
 
 > 如果关闭 Hysteria2（或服务器角色为 `panel`），Nginx 会自动启用原生的 `listen 443 quic reuseport; http3 on;`。
@@ -133,13 +133,13 @@ sudo ./easy-remna.sh
 ## MAX 与俄罗斯流量分流
 
 <p align="center">
-  <img src="docs/images/routing.svg" alt="MAX 与俄罗斯服务分流规则" width="100%">
+  <img src="docs/images/zh-CN/routing.svg" alt="MAX 与俄罗斯服务分流规则" width="100%">
 </p>
 
 ## 快速开始
 
 <p align="center">
-  <img src="docs/images/wizard-preview.svg" alt="交互式向导 wizard 与增量重配 reconfigure" width="100%">
+  <img src="docs/images/zh-CN/wizard-preview.svg" alt="交互式向导 wizard 与增量重配 reconfigure" width="100%">
 </p>
 
 ### 交互式向导（“一次回答，全程自动完成”）
@@ -178,7 +178,7 @@ sudo ./easy-remna.sh install --non-interactive --config ./my.env
 ## 16 套多页面伪装站点
 
 <p align="center">
-  <img src="docs/images/decoys-gallery.svg" alt="16 套多页面伪装站点画廊" width="100%">
+  <img src="docs/images/zh-CN/decoys-gallery.svg" alt="16 套多页面伪装站点画廊" width="100%">
 </p>
 
 | # | ID | 名称 | 主题风格与交互功能 |
@@ -203,7 +203,7 @@ sudo ./easy-remna.sh install --non-interactive --config ./my.env
 ### 程序化伪装站点生成（`procedural`）
 
 <p align="center">
-  <img src="docs/images/procedural-showcase.svg" alt="程序化生成的伪装站点示例" width="100%">
+  <img src="docs/images/zh-CN/procedural-showcase.svg" alt="程序化生成的伪装站点示例" width="100%">
 </p>
 
 若希望您服务器上的伪装站点**绝对独一无二**（品牌名、配色方案、SVG 图形与布局均不与任何预置模板重复），可在向导中选择 `procedural`（`p`），或执行：
@@ -229,7 +229,7 @@ sudo easy-remna decoy switch random ru
 ## fail2ban 封禁流程（`404 → 429 → 503`）
 
 <p align="center">
-  <img src="docs/images/fail2ban-flow.svg" alt="fail2ban 404 -> 429 -> 503 -> Recidive 封禁流程图" width="100%">
+  <img src="docs/images/zh-CN/fail2ban-flow.svg" alt="fail2ban 404 -> 429 -> 503 -> Recidive 封禁流程图" width="100%">
 </p>
 
 | Jail | 触发条件 | 阈值 | 检测窗口 | 基础封禁时长（每次 ×2 递增） |
@@ -245,7 +245,7 @@ sudo easy-remna decoy switch random ru
 ## 级联中转与绕过“白名单”
 
 <p align="center">
-  <img src="docs/images/cascade-whitelist.svg" alt="级联中转与白名单绕过拓扑图" width="100%">
+  <img src="docs/images/zh-CN/cascade-whitelist.svg" alt="级联中转与白名单绕过拓扑图" width="100%">
 </p>
 
 > 📖 **级联中转（`Entry → [Mid] → Exit`）、俄罗斯入口桥与负载均衡分步指南：** **[`docs/zh-CN/CASCADE.md`](docs/zh-CN/CASCADE.md)**
@@ -283,7 +283,7 @@ sudo easy-remna decoy switch random ru
 ## 备份、自动更新与用户迁移
 
 <p align="center">
-  <img src="docs/images/backup-migrate.svg" alt="用户迁移、AES-256 备份与自动更新" width="100%">
+  <img src="docs/images/zh-CN/backup-migrate.svg" alt="用户迁移、AES-256 备份与自动更新" width="100%">
 </p>
 
 > 📖 **详细指南：** 从 **3X-UI / Marzban / Remnawave** 迁移用户 — **[`docs/zh-CN/MIGRATION.md`](docs/zh-CN/MIGRATION.md)** · **AES-256 / Telegram / rclone** 备份与更换 VPS/域名 — **[`docs/zh-CN/BACKUP-RESTORE.md`](docs/zh-CN/BACKUP-RESTORE.md)** · 日常运维与故障排查 — **[`docs/zh-CN/OPERATIONS.md`](docs/zh-CN/OPERATIONS.md)**。

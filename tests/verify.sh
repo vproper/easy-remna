@@ -22,7 +22,7 @@ if command -v shellcheck >/dev/null 2>&1; then
 fi
 
 echo "==> 2. Проверка синтаксиса Python (py_compile) и JSON"
-python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/cdn_helper.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/procedural_decoy.py" "${ROOT}/tools/generate_readme_assets.py"
+python3 -m py_compile "${ROOT}/tools/remna_api.py" "${ROOT}/tools/remna_migrate.py" "${ROOT}/tools/cdn_helper.py" "${ROOT}/tools/generate_decoys.py" "${ROOT}/tools/decoy_themes_extra.py" "${ROOT}/tools/procedural_decoy.py" "${ROOT}/tools/svg_i18n.py" "${ROOT}/tools/generate_readme_assets.py"
 python3 -c "import json; json.load(open('${ROOT}/config/routing-lists.json')); json.load(open('${ROOT}/config/cdn-providers.json'))"
 echo "  [OK] Python, routing-lists.json и cdn-providers.json валидны"
 
@@ -974,13 +974,15 @@ printf '12\n1\ny\n' \
         --offline-probe --config "$WIZ_EN_OUT" --save-only "$RECONF_LANG_OUT" >/dev/null
 bash -c "set -euo pipefail; source '${RECONF_LANG_OUT}'; [[ \"\$UI_LANG\" == 'ru' ]]"
 
-# Проверка всех 4 языков документации и валидности относительных ссылок
+# Проверка всех 4 языков документации, относительных ссылок и 36 локализованных SVG
 python3 - "$ROOT" <<'PYEOF'
 import re, sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 root = Path(sys.argv[1])
 guides = ["CLIENTS.md", "CDN-SETUP.md", "CASCADE.md", "MIGRATION.md", "BACKUP-RESTORE.md", "OPERATIONS.md"]
+locales = ("en", "fa", "zh-CN")
 expected = [
     root / "README.md",
     root / "README.en.md",
@@ -989,22 +991,47 @@ expected = [
 ]
 for g in guides:
     expected.append(root / "docs" / g)
-    for lang in ("en", "fa", "zh-CN"):
+    for lang in locales:
         expected.append(root / "docs" / lang / g)
 
 link_re = re.compile(r'\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)')
 href_re = re.compile(r'href=["\']([^"\'#]+)(?:#[^"\']*)?["\']')
+src_re = re.compile(r'src=["\']([^"\'#]+)(?:#[^"\']*)?["\']')
 for mf in expected:
     assert mf.is_file() and mf.stat().st_size > 200, f"Missing/too small doc: {mf}"
     txt = mf.read_text(encoding="utf-8")
-    for rx in (link_re, href_re):
+    for rx in (link_re, href_re, src_re):
         for m in rx.finditer(txt):
             tgt = m.group(1).strip()
             if not tgt or tgt.startswith(("http://", "https://", "mailto:", "happ://")):
                 continue
             resolved = (mf.parent / tgt).resolve()
-            assert resolved.exists(), f"Broken link in {mf}: {tgt}"
-print(f"  [OK] i18n (ru/en CLI + wizard + reconfigure) и все {len(expected)} файлов документации (ru/en/fa/zh-CN) валидны!")
+            assert resolved.exists(), f"Broken link/src in {mf}: {tgt}"
+
+# Проверка 36 SVG (9 базовых ru + 9x3 локализованных en/fa/zh-CN)
+img_root = root / "docs" / "images"
+base_svgs = sorted(p.name for p in img_root.glob("*.svg"))
+assert len(base_svgs) == 9, f"Expected 9 base SVGs, got {len(base_svgs)}: {base_svgs}"
+cyr_re = re.compile(r"[\u0400-\u04FF]")
+total_svgs = 0
+for sub in ("",) + locales:
+    d = img_root / sub if sub else img_root
+    names = sorted(p.name for p in d.glob("*.svg"))
+    assert names == base_svgs, f"SVG set mismatch in {d}: {names}"
+    for name in names:
+        raw = (d / name).read_text(encoding="utf-8")
+        ET.fromstring(raw)
+        if sub:
+            assert not cyr_re.search(raw), f"Untranslated Cyrillic in {sub}/{name}"
+        total_svgs += 1
+
+for lang in locales:
+    rd = (root / f"README.{lang}.md").read_text(encoding="utf-8")
+    assert not re.search(r'src=["\']docs/images/[^/"]+\.svg["\']', rd), f"Unlocalized image src in README.{lang}.md"
+    loc_imgs = sorted(re.findall(rf'src=["\']docs/images/{re.escape(lang)}/([^/"]+\.svg)["\']', rd))
+    assert loc_imgs == base_svgs, f"Missing localized SVG refs in README.{lang}.md: {loc_imgs}"
+
+print(f"  [OK] i18n (ru/en CLI + wizard + reconfigure), {len(expected)} файлов документации и {total_svgs} SVG (ru/en/fa/zh-CN) валидны!")
 PYEOF
 
 echo ""

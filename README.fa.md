@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/banner.svg" alt="easy-remna — نصب‌کننده خودکار Remnawave v3+" width="100%">
+  <img src="docs/images/fa/banner.svg" alt="easy-remna — نصب‌کننده خودکار Remnawave v3+" width="100%">
 </p>
 
 # easy-remna
@@ -117,7 +117,7 @@ sudo ./easy-remna.sh --lang en
 ## معماری اشتراک‌گذاری پورت 443
 
 <p align="center">
-  <img src="docs/images/architecture.svg" alt="معماری پورت 443 TCP/UDP و تانل زنجیره‌ای" width="100%">
+  <img src="docs/images/fa/architecture.svg" alt="معماری پورت 443 TCP/UDP و تانل زنجیره‌ای" width="100%">
 </p>
 
 > اگر Hysteria2 غیرفعال باشد (یا نقش `panel` انتخاب شده باشد)، Nginx به‌طور خودکار `listen 443 quic reuseport; http3 on;` بومی را فعال می‌کند.
@@ -125,13 +125,13 @@ sudo ./easy-remna.sh --lang en
 ## مسیریابی MAX و سرویس‌های روسیه (RU)
 
 <p align="center">
-  <img src="docs/images/routing.svg" alt="مسیریابی MAX و سرویس‌های روسیه" width="100%">
+  <img src="docs/images/fa/routing.svg" alt="مسیریابی MAX و سرویس‌های روسیه" width="100%">
 </p>
 
 ## شروع سریع
 
 <p align="center">
-  <img src="docs/images/wizard-preview.svg" alt="ویزارد تعاملی wizard و پیکربندی مجدد reconfigure" width="100%">
+  <img src="docs/images/fa/wizard-preview.svg" alt="ویزارد تعاملی wizard و پیکربندی مجدد reconfigure" width="100%">
 </p>
 
 ### ویزارد تعاملی («پاسخ بده و با خیال راحت تکیه بزن»)
@@ -168,7 +168,7 @@ sudo ./easy-remna.sh install --non-interactive --config ./my.env
 ## 16 سایت پوششی (Decoy) چندصفحه‌ای
 
 <p align="center">
-  <img src="docs/images/decoys-gallery.svg" alt="گالری 16 سایت پوششی چندصفحه‌ای" width="100%">
+  <img src="docs/images/fa/decoys-gallery.svg" alt="گالری 16 سایت پوششی چندصفحه‌ای" width="100%">
 </p>
 
 | # | شناسه (ID) | نام | موضوع و بخش تعاملی |
@@ -193,7 +193,7 @@ sudo ./easy-remna.sh install --non-interactive --config ./my.env
 ### تولید رویه‌ای سایت‌های پوششی (`procedural`)
 
 <p align="center">
-  <img src="docs/images/procedural-showcase.svg" alt="نمونه‌هایی از سایت‌های پوششی تولیدشده به روش procedural" width="100%">
+  <img src="docs/images/fa/procedural-showcase.svg" alt="نمونه‌هایی از سایت‌های پوششی تولیدشده به روش procedural" width="100%">
 </p>
 
 برای آنکه سایت پوششی سرور شما **تضمینی منحصربه‌فرد** باشد (از نظر برند، پالت رنگی، گرافیک SVG و چیدمان با هیچ قالبی یکسان نباشد)، در ویزارد گزینه `procedural` (`p`) را انتخاب کنید یا اجرا کنید:
@@ -219,7 +219,7 @@ sudo easy-remna decoy switch random ru
 ## الگوی مسدودسازی fail2ban (`404 → 429 → 503`)
 
 <p align="center">
-  <img src="docs/images/fail2ban-flow.svg" alt="الگوی مسدودسازی fail2ban 404 -> 429 -> 503 -> Recidive" width="100%">
+  <img src="docs/images/fa/fail2ban-flow.svg" alt="الگوی مسدودسازی fail2ban 404 -> 429 -> 503 -> Recidive" width="100%">
 </p>
 
 | جیل (Jail) | محرک | آستانه | بازه زمانی | مدت بن پایه (رشد `×2`) |
@@ -235,7 +235,7 @@ sudo easy-remna decoy switch random ru
 ## تانل‌های زنجیره‌ای و دور زدن «فهرست سفید» (Whitelist)
 
 <p align="center">
-  <img src="docs/images/cascade-whitelist.svg" alt="توپولوژی‌های کاسکاد و دور زدن فهرست سفید" width="100%">
+  <img src="docs/images/fa/cascade-whitelist.svg" alt="توپولوژی‌های کاسکاد و دور زدن فهرست سفید" width="100%">
 </p>
 
 > 📖 **راهنمای گام‌به‌گام کاسکاد (`Entry → [Mid] → Exit`)، سرور پل روسیه و توزیع بار:** **[`docs/fa/CASCADE.md`](docs/fa/CASCADE.md)**
@@ -275,7 +275,7 @@ sudo easy-remna decoy switch random ru
 ## پشتیبان‌گیری، به‌روزرسانی خودکار و انتقال کاربران
 
 <p align="center">
-  <img src="docs/images/backup-migrate.svg" alt="انتقال کاربران، بکاپ AES-256 و به‌روزرسانی خودکار" width="100%">
+  <img src="docs/images/fa/backup-migrate.svg" alt="انتقال کاربران، بکاپ AES-256 و به‌روزرسانی خودکار" width="100%">
 </p>
 
 > 📖 **راهنماهای جامع:** انتقال کاربران از **3X-UI / Marzban / Remnawave** — **[`docs/fa/MIGRATION.md`](docs/fa/MIGRATION.md)** · پشتیبان‌گیری **AES-256 / Telegram / rclone** و مهاجرت به VPS یا دامنه جدید — **[`docs/fa/BACKUP-RESTORE.md`](docs/fa/BACKUP-RESTORE.md)** · نگهداری، امنیت و عیب‌یابی — **[`docs/fa/OPERATIONS.md`](docs/fa/OPERATIONS.md)**.

@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import generate_decoys as gd  # noqa: E402
 from procedural_decoy import build_procedural_theme  # noqa: E402
+from svg_i18n import TRANSLATIONS as SVG_I18N_LANGS, localize_svg  # noqa: E402
 
 OUT_DIR = ROOT / "docs" / "images"
 
@@ -599,7 +600,20 @@ def main() -> int:
     write_procedural_showcase()
     write_cascade_whitelist()
     write_backup_migrate()
-    print(f"Generated 9 SVG assets in {OUT_DIR} (themes={len(gd.THEMES)})")
+
+    base_svgs = sorted(OUT_DIR.glob("*.svg"))
+    for lang in SVG_I18N_LANGS:
+        lang_dir = OUT_DIR / lang
+        lang_dir.mkdir(parents=True, exist_ok=True)
+        for src_svg in base_svgs:
+            localized = localize_svg(src_svg.read_text(encoding="utf-8"), lang, src_svg.name)
+            (lang_dir / src_svg.name).write_text(localized, encoding="utf-8")
+
+    total = len(base_svgs) * (1 + len(SVG_I18N_LANGS))
+    print(
+        f"Generated {len(base_svgs)} base (ru) + {len(SVG_I18N_LANGS)} locales "
+        f"({', '.join(SVG_I18N_LANGS)}) = {total} SVG assets in {OUT_DIR} (themes={len(gd.THEMES)})"
+    )
     return 0
 
 

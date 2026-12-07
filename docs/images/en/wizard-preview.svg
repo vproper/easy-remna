@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 360" width="1160" height="360" role="img" aria-label="Interactive wizard and reconfigure terminal preview">
+  <rect width="1160" height="360" rx="16" fill="#0d1117"/>
+  <text x="36" y="40" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Interactive Mode: Initial Setup (wizard) &amp; Reconfiguration (reconfigure)</text>
+  <text x="36" y="61" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#94a3b8">One command sudo easy-remna — runs wizard on clean VPS, or opens reconfigure with diff on existing installs</text>
+
+  <!-- Left terminal: Wizard -->
+  <rect x="36" y="80" width="534" height="252" rx="12" fill="#060913" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="36" y="80" width="534" height="30" rx="12" fill="#111827"/>
+  <circle cx="56" cy="95" r="5" fill="#ef4444"/><circle cx="74" cy="95" r="5" fill="#f59e0b"/><circle cx="92" cy="95" r="5" fill="#22c55e"/>
+  <text x="114" y="99" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">Clean VPS — sudo easy-remna (wizard)</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">
+    <text x="54" y="132" fill="#7dd3fc">[Step 1] Role: 1) single · 2) entry · 3) exit</text>
+    <text x="54" y="152" fill="#cbd5e1">[Step 2] Domain: mybrand.com → random subdomains</text>
+    <text x="54" y="172" fill="#cbd5e1">[Step 8] Decoy: p (procedural, seed=a7f3c91b2e04)</text>
+    <line x1="54" y1="186" x2="552" y2="186" stroke="#1e293b"/>
+    <text x="54" y="206" fill="#c4b5fd">All set! Sit back and relax — configuring...</text>
+    <text x="54" y="228" fill="#38bdf8">[ 7/10] ██████████████░░░░░░  70% · Nginx + HTTP/3</text>
+    <text x="54" y="250" fill="#34d399">  ✓ SSL Let's Encrypt ECDSA P-256 (11s)</text>
+    <text x="54" y="270" fill="#34d399">  ✓ Remnawave v3 + XHTTP + Hysteria2 (38s)</text>
+    <text x="54" y="290" fill="#34d399">  ✓ doctor: 12/12 checks passed</text>
+    <text x="54" y="314" font-weight="700" fill="#fbbf24">✅ ALL DONE in 2m 14s! → credentials.txt</text>
+  </g>
+
+  <!-- Right terminal: Reconfigure -->
+  <rect x="590" y="80" width="534" height="252" rx="12" fill="#060913" stroke="#34d399" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="590" y="80" width="534" height="30" rx="12" fill="#111827"/>
+  <circle cx="610" cy="95" r="5" fill="#ef4444"/><circle cx="628" cy="95" r="5" fill="#f59e0b"/><circle cx="646" cy="95" r="5" fill="#22c55e"/>
+  <text x="668" y="99" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">Installed VPS — sudo easy-remna (reconfigure)</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">
+    <text x="608" y="132" fill="#6ee7b7">Sections to reconfigure (e.g. 3 5 7): <tspan fill="#f8fafc" font-weight="700">3 5 7</tspan></text>
+    <text x="608" y="156" fill="#fbbf24">=== CHANGES TO APPLY (DIFF) ===</text>
+    <text x="608" y="178" fill="#cbd5e1">• WL_MODE         off        → <tspan fill="#34d399">cdn (Cloudflare)</tspan></text>
+    <text x="608" y="198" fill="#cbd5e1">• DECOY_THEME     nordic     → <tspan fill="#34d399">procedural (new)</tspan></text>
+    <text x="608" y="218" fill="#cbd5e1">• Rotate cookie-gate &amp; redirects (subs untouched)</text>
+    <line x1="608" y1="232" x2="1106" y2="232" stroke="#1e293b"/>
+    <text x="608" y="252" fill="#94a3b8">Updates ONLY: Real-IP · Decoy · Nginx · f2b · Xray</text>
+    <text x="608" y="272" fill="#64748b">(PostgreSQL DB, users &amp; SSL are untouched)</text>
+    <text x="608" y="294" fill="#38bdf8">[ 6/6 ] ████████████████████ 100% · doctor OK</text>
+    <text x="608" y="314" font-weight="700" fill="#34d399">✅ Reconfiguration complete in 9s!</text>
+  </g>
+</svg>
