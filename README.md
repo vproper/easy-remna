@@ -249,6 +249,8 @@ sudo easy-remna decoy switch random ru
   <img src="docs/images/backup-migrate.svg" alt="Перенос клиентов, бэкапы AES-256 и автообновление" width="100%">
 </p>
 
+> 📖 **Пошаговая инструкция по переносу клиентов с 3X-UI (`x-ui.db` / JSON), Marzban (Live API / JSON) и другой панели Remnawave:** **[`docs/MIGRATION.md`](docs/MIGRATION.md)** *(таблица маппинга полей, `--to-json`, `--dry-run`, стратегии конфликтов, выбор сквадов и диагностика ошибок)*.
+
 ## Основные команды CLI
 
 ```bash
@@ -274,12 +276,14 @@ sudo easy-remna backup create
 sudo easy-remna backup restore /var/backups/easy-remna/easy-remna-example.com-....tar.gz
 sudo easy-remna backup restore /path/to/backup.tar.gz.enc --domain newdomain.com
 
-# Перенос клиентов
+# Перенос клиентов (подробная инструкция: docs/MIGRATION.md)
 sudo easy-remna migrate export /root/users.json
 sudo easy-remna migrate import /root/users.json --on-conflict skip --dry-run
 sudo easy-remna migrate sync --source-url https://old.example.com --source-token rw_xxx
-sudo easy-remna migrate from-3xui /root/x-ui.db
-sudo easy-remna migrate from-marzban /root/marzban-users.json
+sudo easy-remna migrate from-3xui /root/x-ui.db --dry-run
+sudo easy-remna migrate from-3xui /root/x-ui.db --on-conflict skip
+sudo easy-remna migrate from-marzban /root/marzban-users.json --dry-run
+sudo easy-remna migrate from-marzban --marzban-url https://old.example.com:8000 --marzban-user admin --marzban-pass '...' --dry-run
 
 # Обход «белых списков» / DPI (без Reality)
 sudo easy-remna whitelist check
@@ -342,6 +346,7 @@ easy-remna/
 │   └── whitelist.sh             # Обход «белых списков» / DPI (anti-dpi, cdn, ru-bridge)
 ├── docs/
 │   ├── CDN-SETUP.md             # Полная пошаговая инструкция по настройке всех 9 CDN + troubleshooting
+│   ├── MIGRATION.md             # Пошаговая инструкция по переносу клиентов с 3X-UI, Marzban и Remnawave
 │   └── images/                  # SVG-баннер, схемы архитектуры/маршрутизации/fail2ban и галерея заглушек
 ├── tools/
 │   ├── remna_api.py             # REST API клиент Remnawave v3/v2 + генератор конфигов
