@@ -105,6 +105,10 @@ sudo ./easy-remna.sh
 
 ## Быстрый старт
 
+<p align="center">
+  <img src="docs/images/wizard-preview.svg" alt="Интерактивный мастер wizard и донастройка reconfigure" width="100%">
+</p>
+
 ### Интерактивный мастер («ответил и откинулся на спинку кресла»)
 
 ```bash
@@ -163,6 +167,10 @@ sudo ./easy-remna.sh install --non-interactive --config ./my.env
 
 ### Процедурная генерация заглушек (`procedural`)
 
+<p align="center">
+  <img src="docs/images/procedural-showcase.svg" alt="Примеры процедурно сгенерированных сайтов-заглушек" width="100%">
+</p>
+
 Чтобы сайт-заглушка на вашем сервере был **гарантированно уникальным** (не совпал ни с одним шаблоном по бренду, цветовой палитре, SVG-графике и вёрстке), выберите `procedural` в мастере (`p`) или выполните:
 
 ```bash
@@ -198,6 +206,18 @@ sudo easy-remna decoy switch random ru
 | `easy-remna-probe` | Сканеры (`.env`, `.git`, `wp-login.php`, `../`) | 3 | 5 мин | 24 часа |
 | `easy-remna-recidive` | Повторные баны в любом джейле | 3 | 24 ч | **7 дней** |
 | `sshd` | Перебор SSH | 5 | 10 мин | 1 час |
+
+## Каскады и обход «белых списков»
+
+<p align="center">
+  <img src="docs/images/cascade-whitelist.svg" alt="Топологии каскадов и обхода белых списков" width="100%">
+</p>
+
+## Бэкапы, автообновление и перенос клиентов
+
+<p align="center">
+  <img src="docs/images/backup-migrate.svg" alt="Перенос клиентов, бэкапы AES-256 и автообновление" width="100%">
+</p>
 
 ## Основные команды CLI
 

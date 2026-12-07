@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import generate_decoys as gd  # noqa: E402
+from procedural_decoy import build_procedural_theme  # noqa: E402
 
 OUT_DIR = ROOT / "docs" / "images"
 
@@ -367,6 +368,223 @@ def write_decoys_gallery() -> None:
     (OUT_DIR / "decoys-gallery.svg").write_text("\n".join(parts), encoding="utf-8")
 
 
+def write_wizard_preview() -> None:
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 360" width="1160" height="360" role="img" aria-label="Interactive wizard and reconfigure terminal preview">
+  <rect width="1160" height="360" rx="16" fill="#0d1117"/>
+  <text x="36" y="40" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Интерактивный режим: первичная установка (wizard) и донастройка (reconfigure)</text>
+  <text x="36" y="61" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#94a3b8">Одна команда sudo easy-remna — на чистом сервере запускает мастер, на установленном открывает донастройку с diff</text>
+
+  <!-- Left terminal: Wizard -->
+  <rect x="36" y="80" width="534" height="252" rx="12" fill="#060913" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="36" y="80" width="534" height="30" rx="12" fill="#111827"/>
+  <circle cx="56" cy="95" r="5" fill="#ef4444"/><circle cx="74" cy="95" r="5" fill="#f59e0b"/><circle cx="92" cy="95" r="5" fill="#22c55e"/>
+  <text x="114" y="99" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">Чистый VPS — sudo ./easy-remna.sh (wizard)</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">
+    <text x="54" y="132" fill="#7dd3fc">[Шаг 1] Роль: 1) single · 2) entry · 3) exit</text>
+    <text x="54" y="152" fill="#cbd5e1">[Шаг 2] Домен: mybrand.com → поддомены рандомизированы</text>
+    <text x="54" y="172" fill="#cbd5e1">[Шаг 8] Заглушка: p (procedural, seed=a7f3c91b2e04)</text>
+    <line x1="54" y1="186" x2="552" y2="186" stroke="#1e293b"/>
+    <text x="54" y="206" fill="#c4b5fd">Всё собрано! Можно откинуться на спинку кресла...</text>
+    <text x="54" y="228" fill="#38bdf8">[ 7/10] ██████████████░░░░░░  70% · Nginx + HTTP/3</text>
+    <text x="54" y="250" fill="#34d399">  ✓ SSL Let's Encrypt ECDSA P-256 (11s)</text>
+    <text x="54" y="270" fill="#34d399">  ✓ Remnawave v3 + XHTTP + Hysteria2 (38s)</text>
+    <text x="54" y="290" fill="#34d399">  ✓ doctor: 12/12 проверок пройдено</text>
+    <text x="54" y="314" font-weight="700" fill="#fbbf24">✅ ВСЁ ГОТОВО за 2 мин 14 сек! → credentials.txt</text>
+  </g>
+
+  <!-- Right terminal: Reconfigure -->
+  <rect x="590" y="80" width="534" height="252" rx="12" fill="#060913" stroke="#34d399" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="590" y="80" width="534" height="30" rx="12" fill="#111827"/>
+  <circle cx="610" cy="95" r="5" fill="#ef4444"/><circle cx="628" cy="95" r="5" fill="#f59e0b"/><circle cx="646" cy="95" r="5" fill="#22c55e"/>
+  <text x="668" y="99" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">Установленный VPS — sudo easy-remna (reconfigure)</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">
+    <text x="608" y="132" fill="#6ee7b7">Что донастроить? (напр. 3 5 7): <tspan fill="#f8fafc" font-weight="700">3 5 7</tspan></text>
+    <text x="608" y="156" fill="#fbbf24">=== ИЗМЕНЕНИЯ ДЛЯ ПРИМЕНЕНИЯ (DIFF) ===</text>
+    <text x="608" y="178" fill="#cbd5e1">• WL_MODE         off        → <tspan fill="#34d399">cdn (Cloudflare)</tspan></text>
+    <text x="608" y="198" fill="#cbd5e1">• DECOY_THEME     nordic     → <tspan fill="#34d399">procedural (new)</tspan></text>
+    <text x="608" y="218" fill="#cbd5e1">• Ротация cookie-gate и редиректов (подписки OK)</text>
+    <line x1="608" y1="232" x2="1106" y2="232" stroke="#1e293b"/>
+    <text x="608" y="252" fill="#94a3b8">Обновятся ТОЛЬКО: Real-IP · Decoy · Nginx · f2b · Xray</text>
+    <text x="608" y="272" fill="#64748b">(БД PostgreSQL, клиенты и SSL не затрагиваются)</text>
+    <text x="608" y="294" fill="#38bdf8">[ 6/6 ] ████████████████████ 100% · doctor OK</text>
+    <text x="608" y="314" font-weight="700" fill="#34d399">✅ Донастройка завершена за 9 сек!</text>
+  </g>
+</svg>
+"""
+    (OUT_DIR / "wizard-preview.svg").write_text(svg, encoding="utf-8")
+
+
+def write_procedural_showcase() -> None:
+    seeds = ["a1b2c3d4e5f6", "ff00ee11dd22", "7c9e2a4b1f08", "3d8b5e109a44"]
+    card_w, card_h, gap, pad_x = 266, 210, 18, 28
+    total_w = pad_x * 2 + 4 * card_w + 3 * gap
+    total_h = 310
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total_w} {total_h}" width="{total_w}" height="{total_h}" role="img" aria-label="Procedural decoy websites showcase">',
+        f'  <rect width="{total_w}" height="{total_h}" rx="16" fill="#0d1117"/>',
+        f'  <text x="{pad_x}" y="38" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Процедурная генерация заглушек: 4 разных seed → 4 уникальных сайта</text>',
+        f'  <text x="{pad_x}" y="59" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#94a3b8">Уникальные бренд, отрасль, город, команда, HSL-палитра (светлая/тёмная), SVG-композиция и расположение блоков</text>',
+    ]
+
+    for idx, sd in enumerate(seeds):
+        t = build_procedural_theme(sd)
+        p = t["palette"]
+        x = pad_x + idx * (card_w + gap)
+        y = 78
+        brand = html.escape(t["brand"])
+        city = html.escape(t["city"]["en"])
+        flip = t.get("hero_flip", False)
+        wgt = t.get("widget", "filter").upper()
+        h1_short = html.escape(t["copy"]["en"]["h1"][:34] + "…")
+
+        parts.append(f'  <g transform="translate({x},{y})">')
+        parts.append(f'    <rect width="{card_w}" height="{card_h}" rx="11" fill="{p["bg"]}" stroke="{p["border"]}" stroke-width="1.6"/>')
+        # Header bar
+        parts.append(f'    <path d="M0,11 Q0,0 11,0 L{card_w-11},0 Q{card_w},0 {card_w},11 L{card_w},26 L0,26 Z" fill="{p["surface_alt"]}"/>')
+        parts.append(f'    <text x="12" y="16.5" font-family="ui-monospace,monospace" font-size="9.5" font-weight="700" fill="{p["accent"]}">seed={sd}</text>')
+        parts.append(f'    <text x="{card_w-10}" y="16.5" text-anchor="end" font-family="ui-monospace,monospace" font-size="9" fill="{p["muted"]}">{wgt}</text>')
+
+        # Brand
+        parts.append(f'    <rect x="14" y="38" width="18" height="18" rx="4" fill="{p["accent"]}"/>')
+        parts.append(f'    <text x="39" y="51" font-family="system-ui,sans-serif" font-size="13.5" font-weight="800" fill="{p["ink"]}">{brand}</text>')
+        parts.append(f'    <text x="14" y="69" font-family="system-ui,sans-serif" font-size="10" fill="{p["muted"]}">{city}</text>')
+
+        # Hero preview (mirrors if hero_flip!)
+        tx, ax = (122, 14) if flip else (14, 148)
+        parts.append(f'    <rect x="{tx}" y="82" width="122" height="8" rx="3" fill="{p["ink"]}" opacity="0.8"/>')
+        parts.append(f'    <rect x="{tx}" y="96" width="96" height="6" rx="3" fill="{p["muted"]}" opacity="0.45"/>')
+        parts.append(f'    <rect x="{tx}" y="110" width="54" height="16" rx="4" fill="{p["accent"]}"/>')
+        parts.append(f'    <rect x="{ax}" y="78" width="100" height="58" rx="6" fill="{p["surface_alt"]}" stroke="{p["border"]}"/>')
+        parts.append(f'    <circle cx="{ax+30}" cy="107" r="15" fill="{p["accent"]}" opacity="0.8"/>')
+        parts.append(f'    <rect x="{ax+52}" y="90" width="36" height="32" rx="4" fill="{p["accent"]}" opacity="0.28"/>')
+
+        # Mini palette swatches + snippet
+        parts.append(f'    <text x="14" y="154" font-family="system-ui,sans-serif" font-size="9.5" fill="{p["muted"]}">{h1_short}</text>')
+        for si, col in enumerate([p["bg"], p["surface_alt"], p["accent"], p["ink"]]):
+            parts.append(f'    <rect x="{14 + si*24}" y="168" width="18" height="12" rx="3" fill="{col}" stroke="{p["border"]}"/>')
+        parts.append(f'    <text x="{card_w-12}" y="178" text-anchor="end" font-family="ui-monospace,monospace" font-size="9" fill="{p["muted"]}">{"FLIP" if flip else "STD"} · r={p["radius"]}</text>')
+        parts.append(f'    <text x="14" y="198" font-family="ui-monospace,monospace" font-size="9" fill="{p["accent"]}">easy-remna decoy reroll</text>')
+        parts.append('  </g>')
+
+    parts.append("</svg>\n")
+    (OUT_DIR / "procedural-showcase.svg").write_text("\n".join(parts), encoding="utf-8")
+
+
+def write_cascade_whitelist() -> None:
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 390" width="1160" height="390" role="img" aria-label="Whitelist bypass and cascade topologies">
+  <defs>
+    <marker id="ar-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="ar-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L10,5 L0,9 z" fill="#34d399"/>
+    </marker>
+    <marker id="ar-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L10,5 L0,9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+  <rect width="1160" height="390" rx="16" fill="#0d1117"/>
+  <text x="36" y="40" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Топологии каскадов и обхода «белых списков» (строго без Reality)</text>
+  <text x="36" y="61" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#94a3b8">Все межнодовые соединения идут по TCP 443 (XHTTP+TLS) или UDP 443 (Hysteria2) с авто-созданием сервисного пользователя</text>
+
+  <!-- Row A: RU Bridge -->
+  <rect x="36" y="80" width="1088" height="86" rx="10" fill="#111a26" stroke="#38bdf8" stroke-opacity="0.45"/>
+  <text x="54" y="102" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#7dd3fc">A · RU-мост (wl mode: ru-bridge) — для жёстких L3/L4 IP-белых списков</text>
+  <rect x="54" y="114" width="150" height="38" rx="7" fill="#161b22" stroke="#475569"/>
+  <text x="129" y="137" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Клиент (РФ)</text>
+  <rect x="278" y="114" width="290" height="38" rx="7" fill="#12273d" stroke="#38bdf8"/>
+  <text x="423" y="137" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#e0f2fe">Entry в РФ-облаке (packet-up + frag)</text>
+  <rect x="646" y="114" width="260" height="38" rx="7" fill="#132a23" stroke="#34d399"/>
+  <text x="776" y="137" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#d1fae5">Exit за рубежом (XHTTP / Hy2)</text>
+  <rect x="978" y="114" width="128" height="38" rx="7" fill="#161b22" stroke="#475569"/>
+  <text x="1042" y="137" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Интернет</text>
+  <line x1="204" y1="133" x2="274" y2="133" stroke="#38bdf8" stroke-width="2" marker-end="url(#ar-c)"/>
+  <line x1="568" y1="133" x2="642" y2="133" stroke="#38bdf8" stroke-width="2" marker-end="url(#ar-c)"/>
+  <line x1="906" y1="133" x2="974" y2="133" stroke="#34d399" stroke-width="2" marker-end="url(#ar-g)"/>
+
+  <!-- Row B: CDN front -->
+  <rect x="36" y="182" width="1088" height="86" rx="10" fill="#10211c" stroke="#34d399" stroke-opacity="0.45"/>
+  <text x="54" y="204" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#6ee7b7">B · CDN / WAF-фронт (wl mode: cdn) — второй случайный путь XHTTP packet-up + Real-IP</text>
+  <rect x="54" y="216" width="150" height="38" rx="7" fill="#161b22" stroke="#475569"/>
+  <text x="129" y="239" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Клиент (+xmux)</text>
+  <rect x="278" y="216" width="290" height="38" rx="7" fill="#143026" stroke="#34d399"/>
+  <text x="423" y="239" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#d1fae5">Cloudflare / Белый CDN (+split DL)</text>
+  <rect x="646" y="216" width="260" height="38" rx="7" fill="#12273d" stroke="#38bdf8"/>
+  <text x="776" y="239" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#e0f2fe">Nginx Real-IP → XHTTP-CDN sock</text>
+  <rect x="978" y="216" width="128" height="38" rx="7" fill="#161b22" stroke="#475569"/>
+  <text x="1042" y="239" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Интернет</text>
+  <line x1="204" y1="235" x2="274" y2="235" stroke="#34d399" stroke-width="2" marker-end="url(#ar-g)"/>
+  <line x1="568" y1="235" x2="642" y2="235" stroke="#34d399" stroke-width="2" marker-end="url(#ar-g)"/>
+  <line x1="906" y1="235" x2="974" y2="235" stroke="#38bdf8" stroke-width="2" marker-end="url(#ar-c)"/>
+
+  <!-- Row C: Multi-hop & Failover -->
+  <rect x="36" y="284" width="1088" height="86" rx="10" fill="#181427" stroke="#a78bfa" stroke-opacity="0.45"/>
+  <text x="54" y="306" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#c4b5fd">C · Мульти-хоп и авто-failover (easy-remna cascade strategy leastPing / leastLoad)</text>
+  <rect x="54" y="318" width="180" height="38" rx="7" fill="#1f1a33" stroke="#a78bfa"/>
+  <text x="144" y="341" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#ede9fe">Entry (+observatory)</text>
+  <rect x="308" y="318" width="210" height="38" rx="7" fill="#1f1a33" stroke="#a78bfa"/>
+  <text x="413" y="341" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#ede9fe">Mid (--via dialerProxy)</text>
+  <rect x="594" y="318" width="210" height="38" rx="7" fill="#132a23" stroke="#34d399"/>
+  <text x="699" y="341" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#d1fae5">Exit #1 (DE · XHTTP)</text>
+  <rect x="860" y="318" width="246" height="38" rx="7" fill="#132a23" stroke="#34d399" stroke-dasharray="4 3"/>
+  <text x="983" y="341" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#d1fae5">Exit #2 (NL · Hy2 failover)</text>
+  <line x1="234" y1="337" x2="304" y2="337" stroke="#a78bfa" stroke-width="2" marker-end="url(#ar-p)"/>
+  <line x1="518" y1="337" x2="590" y2="337" stroke="#a78bfa" stroke-width="2" marker-end="url(#ar-p)"/>
+  <line x1="804" y1="337" x2="856" y2="337" stroke="#34d399" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ar-g)"/>
+</svg>
+"""
+    (OUT_DIR / "cascade-whitelist.svg").write_text(svg, encoding="utf-8")
+
+
+def write_backup_migrate() -> None:
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 280" width="1160" height="280" role="img" aria-label="Backup, auto-update with rollback, and client migration diagram">
+  <defs>
+    <marker id="ar-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="ar-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L10,5 L0,9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+  <rect width="1160" height="280" rx="16" fill="#0d1117"/>
+  <text x="36" y="40" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Перенос клиентов, зашифрованные бэкапы и автообновление с откатом</text>
+
+  <!-- Left: Migration -->
+  <rect x="36" y="64" width="530" height="186" rx="12" fill="#161b22" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="58" y="92" font-family="system-ui,sans-serif" font-size="15.5" font-weight="700" fill="#7dd3fc">Миграция клиентов (easy-remna migrate)</text>
+  <rect x="58" y="110" width="146" height="34" rx="7" fill="#1e293b" stroke="#475569"/>
+  <text x="131" y="131" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#e2e8f0">3x-ui (x-ui.db)</text>
+  <rect x="58" y="152" width="146" height="34" rx="7" fill="#1e293b" stroke="#475569"/>
+  <text x="131" y="173" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#e2e8f0">Marzban JSON/API</text>
+  <rect x="58" y="194" width="146" height="34" rx="7" fill="#1e293b" stroke="#475569"/>
+  <text x="131" y="215" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" fill="#e2e8f0">Remnawave Sync</text>
+
+  <rect x="274" y="132" width="270" height="74" rx="10" fill="#10253a" stroke="#38bdf8"/>
+  <text x="409" y="158" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Remnawave v3+ API</text>
+  <text x="409" y="178" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#bae6fd">Сохраняет UUID / shortUuid / лимиты</text>
+  <text x="409" y="196" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#94a3b8">--on-conflict skip|update|rename</text>
+
+  <line x1="204" y1="127" x2="270" y2="155" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#ar-m)"/>
+  <line x1="204" y1="169" x2="270" y2="169" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#ar-m)"/>
+  <line x1="204" y1="211" x2="270" y2="183" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#ar-m)"/>
+
+  <!-- Right: Backup + Auto-update -->
+  <rect x="594" y="64" width="530" height="186" rx="12" fill="#161b22" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="616" y="92" font-family="system-ui,sans-serif" font-size="15.5" font-weight="700" fill="#fde68a">Автоматизация (systemd timers)</text>
+
+  <rect x="616" y="108" width="486" height="58" rx="8" fill="#1f1b10" stroke="#fbbf24" stroke-opacity="0.5"/>
+  <text x="632" y="131" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#fde68a">03:30 · Бэкапы (pg_dump + .env + SSL + Nginx + users.json)</text>
+  <text x="632" y="152" font-family="ui-monospace,monospace" font-size="11" fill="#cbd5e1">→ AES-256-CBC (опц.) → Ротация N дн. → Telegram / S3 rclone</text>
+
+  <rect x="616" y="178" width="486" height="58" rx="8" fill="#10261e" stroke="#34d399" stroke-opacity="0.5"/>
+  <text x="632" y="201" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="#6ee7b7">04:15 · Автообновление (Pre-backup → Docker + Xray-core + RU geo)</text>
+  <text x="632" y="222" font-family="ui-monospace,monospace" font-size="11" fill="#cbd5e1">→ Проверка SHA256 (.dgst) + healthcheck → Автооткат при сбое</text>
+</svg>
+"""
+    (OUT_DIR / "backup-migrate.svg").write_text(svg, encoding="utf-8")
+
+
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     write_banner()
@@ -374,7 +592,11 @@ def main() -> int:
     write_routing()
     write_fail2ban_flow()
     write_decoys_gallery()
-    print(f"Generated 5 SVG assets in {OUT_DIR} (themes={len(gd.THEMES)})")
+    write_wizard_preview()
+    write_procedural_showcase()
+    write_cascade_whitelist()
+    write_backup_migrate()
+    print(f"Generated 9 SVG assets in {OUT_DIR} (themes={len(gd.THEMES)})")
     return 0
 
 

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 360" width="1160" height="360" role="img" aria-label="Interactive wizard and reconfigure terminal preview">
+  <rect width="1160" height="360" rx="16" fill="#0d1117"/>
+  <text x="36" y="40" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Интерактивный режим: первичная установка (wizard) и донастройка (reconfigure)</text>
+  <text x="36" y="61" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#94a3b8">Одна команда sudo easy-remna — на чистом сервере запускает мастер, на установленном открывает донастройку с diff</text>
+
+  <!-- Left terminal: Wizard -->
+  <rect x="36" y="80" width="534" height="252" rx="12" fill="#060913" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="36" y="80" width="534" height="30" rx="12" fill="#111827"/>
+  <circle cx="56" cy="95" r="5" fill="#ef4444"/><circle cx="74" cy="95" r="5" fill="#f59e0b"/><circle cx="92" cy="95" r="5" fill="#22c55e"/>
+  <text x="114" y="99" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">Чистый VPS — sudo ./easy-remna.sh (wizard)</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">
+    <text x="54" y="132" fill="#7dd3fc">[Шаг 1] Роль: 1) single · 2) entry · 3) exit</text>
+    <text x="54" y="152" fill="#cbd5e1">[Шаг 2] Домен: mybrand.com → поддомены рандомизированы</text>
+    <text x="54" y="172" fill="#cbd5e1">[Шаг 8] Заглушка: p (procedural, seed=a7f3c91b2e04)</text>
+    <line x1="54" y1="186" x2="552" y2="186" stroke="#1e293b"/>
+    <text x="54" y="206" fill="#c4b5fd">Всё собрано! Можно откинуться на спинку кресла...</text>
+    <text x="54" y="228" fill="#38bdf8">[ 7/10] ██████████████░░░░░░  70% · Nginx + HTTP/3</text>
+    <text x="54" y="250" fill="#34d399">  ✓ SSL Let's Encrypt ECDSA P-256 (11s)</text>
+    <text x="54" y="270" fill="#34d399">  ✓ Remnawave v3 + XHTTP + Hysteria2 (38s)</text>
+    <text x="54" y="290" fill="#34d399">  ✓ doctor: 12/12 проверок пройдено</text>
+    <text x="54" y="314" font-weight="700" fill="#fbbf24">✅ ВСЁ ГОТОВО за 2 мин 14 сек! → credentials.txt</text>
+  </g>
+
+  <!-- Right terminal: Reconfigure -->
+  <rect x="590" y="80" width="534" height="252" rx="12" fill="#060913" stroke="#34d399" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="590" y="80" width="534" height="30" rx="12" fill="#111827"/>
+  <circle cx="610" cy="95" r="5" fill="#ef4444"/><circle cx="628" cy="95" r="5" fill="#f59e0b"/><circle cx="646" cy="95" r="5" fill="#22c55e"/>
+  <text x="668" y="99" font-family="ui-monospace,monospace" font-size="11" fill="#94a3b8">Установленный VPS — sudo easy-remna (reconfigure)</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">
+    <text x="608" y="132" fill="#6ee7b7">Что донастроить? (напр. 3 5 7): <tspan fill="#f8fafc" font-weight="700">3 5 7</tspan></text>
+    <text x="608" y="156" fill="#fbbf24">=== ИЗМЕНЕНИЯ ДЛЯ ПРИМЕНЕНИЯ (DIFF) ===</text>
+    <text x="608" y="178" fill="#cbd5e1">• WL_MODE         off        → <tspan fill="#34d399">cdn (Cloudflare)</tspan></text>
+    <text x="608" y="198" fill="#cbd5e1">• DECOY_THEME     nordic     → <tspan fill="#34d399">procedural (new)</tspan></text>
+    <text x="608" y="218" fill="#cbd5e1">• Ротация cookie-gate и редиректов (подписки OK)</text>
+    <line x1="608" y1="232" x2="1106" y2="232" stroke="#1e293b"/>
+    <text x="608" y="252" fill="#94a3b8">Обновятся ТОЛЬКО: Real-IP · Decoy · Nginx · f2b · Xray</text>
+    <text x="608" y="272" fill="#64748b">(БД PostgreSQL, клиенты и SSL не затрагиваются)</text>
+    <text x="608" y="294" fill="#38bdf8">[ 6/6 ] ████████████████████ 100% · doctor OK</text>
+    <text x="608" y="314" font-weight="700" fill="#34d399">✅ Донастройка завершена за 9 сек!</text>
+  </g>
+</svg>
